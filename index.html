@@ -150,7 +150,7 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
 <script src="install.js"></script>
 <script src="supabase.js"></script>
 <script>
-var APP_VERSION = '2.4.0';
+var APP_VERSION = '2.4.1';
 var $ = function(id){ return document.getElementById(id); };
 $('ver').textContent = 'v' + APP_VERSION; $('ver2').textContent = APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -259,7 +259,7 @@ $('addBtn').onclick = addItem;
 $('nameIn').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addItem(); } });
 async function addItem(){
   var name = $('nameIn').value.trim(); if (!name){ $('nameIn').focus(); return; }
-  var it = {id: newId(), name: name, type: ui.type, cover: ui.pick ? ui.pick.cover : '', year: ui.pick ? String(ui.pick.year || '') : '', pub: '', al_id: ui.pick ? (ui.pick.id || 0) : 0, where: $('whereIn').value.trim(), status: ui.status, added_by: S.me, created: new Date().toISOString(), scores: {}};
+  var it = {id: newId(), name: name, type: ui.type, cover: ui.pick ? ui.pick.cover : '', year: ui.pick ? String(ui.pick.year || '') : '', pub: '', al_id: ui.pick ? (ui.pick.id || 0) : 0, where: $('whereIn').value.trim() || (ui.type === 'manga' ? 'Kindle' : ''), status: ui.status, added_by: S.me, created: new Date().toISOString(), scores: {}};
   if (ui.status === 'rated' && ui.score) it.scores[S.me] = ui.score;
   S.items.unshift(it); cacheSave();
   $('nameIn').value = ''; $('whereIn').value = ''; ui.pick = null; ui.score = ''; paintScores(); $('pickCov').hidden = true; $('sugg').hidden = true;
@@ -438,6 +438,7 @@ async function refresh(){
     cacheSave(); paintUser();
     render(); var ae = document.activeElement; if (ui.detail && !(ae && ae.closest && ae.closest('#detail'))) renderDetail();
     S.items.filter(function(r){ return !r.cover; }).slice(0, 3).forEach(autoCover);
+    S.items.filter(function(r){ return r.type === 'manga' && !r.where; }).forEach(function(r){ r.where = 'Kindle'; sb.from('shelf_items').update({where_to: 'Kindle'}).eq('id', r.id).then(function(){}); });
     S.items.filter(function(r){ return r.cover && (!r.al_id || !r.pub || r.pub === 'on' || r.pub === 'soon') && !pubTried[r.id]; }).slice(0, 4).forEach(autoPub);
   } catch(e){ /* offline: keep showing the cached list */ }
   busy = false;

@@ -2,6 +2,9 @@
 
 All notable changes to Anime Shelf, newest first. The version number is also shown in the app header.
 
+## 2.4.1 - 2026-11-26
+- Manga now default to "Kindle" for where to read: new manga get it automatically when the box is left empty, and manga already on the shelf with an empty box are filled in. You can still change it per title.
+
 ## 2.4.0 - 2026-11-26
 - Simpler list: each title is one clean row with its cover, name, a 📺 anime or 📖 manga icon, the year, a status symbol (✓ completed, ● ongoing, ■ stopped, ◌ upcoming) and your score (or ▶ / + for Now and Later).
 - Tap a title to open a full-screen page. There you can edit the name, move it between Done, Now and Later, set your score, change where to watch, change the cover and delete it (if you added it). It also shows episodes or chapters, genres, the AniList rating, a short synopsis and the list of seasons. The phone's back button closes the page.
