@@ -2,6 +2,10 @@
 
 All notable changes to Anime Shelf, newest first. The version number is also shown in the app header.
 
+## 2.3.0 - 2026-11-26
+- New automatic publication status next to the year: ✓ Completed, ● Ongoing, ■ Stopped (cancelled, discontinued or on hiatus) or ◌ Upcoming. It is looked up from AniList (Jikan as backup) when you pick a title, filled in for the titles already on the shelf, and ongoing titles are re-checked so they turn to Completed when they end.
+- Titles added without picking a suggestion get it too, matched by name.
+
 ## 2.2.0 - 2026-11-03
 - New "Now" category for what you are currently watching or reading. The three groups use short labels with symbols so they fit on a phone: ✓ Done (finished, with scores), ▶ Now (in progress) and + Later (to watch or read in the future).
 - Move titles along as you go: "▶ Start" on a Later title moves it to Now, and "Done ✓" on a Now title moves it to Done, where you give your score.

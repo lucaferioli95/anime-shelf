@@ -53,6 +53,7 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
 .row.t-manga{background:var(--manga);border-color:var(--manga-line);border-left:5px solid var(--manga-line)}
 .row .cov{width:48px;height:68px;border:0;padding:0;display:block}
 .row .nm{border:0;background:none;font-weight:600;width:100%;padding:4px 2px;font-size:16px}
+.pub{font-weight:600}.p-done{color:#3f8a55}.p-on{color:#c47a1a}.p-stop{color:#b24b4b}.p-soon{color:var(--muted)}
 .row .meta{font-size:12px;color:var(--muted);padding:0 2px}
 .row .wh{border:1px solid transparent;background:none;border-radius:8px;padding:6px 8px;width:100%}
 .row .wh:focus,.row .nm:focus{outline:2px solid var(--accent);border-radius:6px}
@@ -134,7 +135,7 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
 <script src="install.js"></script>
 <script src="supabase.js"></script>
 <script>
-var APP_VERSION = '2.2.0';
+var APP_VERSION = '2.3.0';
 var $ = function(id){ return document.getElementById(id); };
 $('ver').textContent = 'v' + APP_VERSION; $('ver2').textContent = APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -153,18 +154,27 @@ function nameOf(email){ return S.people[email] || (email || '?').split('@')[0]; 
 function newId(){ return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 
 /* ---------- cover search: AniList, then Jikan ---------- */
-var ALQ = 'query($s:String,$t:MediaType){Page(perPage:8){media(search:$s,type:$t,sort:SEARCH_MATCH){id title{romaji english} coverImage{large medium} seasonYear startDate{year} format}}}';
+var ALQ = 'query($s:String,$t:MediaType){Page(perPage:8){media(search:$s,type:$t,sort:SEARCH_MATCH){id title{romaji english} coverImage{large medium} seasonYear startDate{year} format status}}}';
+function pubMap(x){
+  x = String(x || '').toLowerCase();
+  if (/^(finished|completed)/.test(x)) return 'done';
+  if (/(releasing|currently|publishing|airing$)/.test(x) && !/finished/.test(x)) return 'on';
+  if (/(cancel|discontinu|hiatus)/.test(x)) return 'stop';
+  if (/(not.yet|upcoming|tba)/.test(x)) return 'soon';
+  return '';
+}
+var PUB = {done: '✓ Completed', on: '● Ongoing', stop: '■ Stopped', soon: '◌ Upcoming'};
 async function searchAniList(q, type){
   var res = await fetch('https://graphql.anilist.co', {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify({query: ALQ, variables: {s: q, t: type === 'manga' ? 'MANGA' : 'ANIME'}})});
   if (!res.ok) throw new Error('anilist ' + res.status);
   var j = await res.json(); if (j.errors) throw new Error('anilist query');
-  return j.data.Page.media.map(function(m){ return {title: m.title.english || m.title.romaji, alt: m.title.romaji, cover: (m.coverImage.large || m.coverImage.medium), year: m.seasonYear || (m.startDate && m.startDate.year) || '', format: (m.format || '').replace(/_/g,' ')}; }).filter(function(m){ return m.cover; });
+  return j.data.Page.media.map(function(m){ return {title: m.title.english || m.title.romaji, alt: m.title.romaji, cover: (m.coverImage.large || m.coverImage.medium), year: m.seasonYear || (m.startDate && m.startDate.year) || '', format: (m.format || '').replace(/_/g,' '), pub: pubMap(m.status)}; }).filter(function(m){ return m.cover; });
 }
 async function searchJikan(q, type){
   var res = await fetch('https://api.jikan.moe/v4/' + (type === 'manga' ? 'manga' : 'anime') + '?limit=8&q=' + encodeURIComponent(q));
   if (!res.ok) throw new Error('jikan ' + res.status);
   var j = await res.json();
-  return (j.data || []).map(function(m){ var im = m.images && m.images.jpg; return {title: m.title_english || m.title, alt: m.title, cover: im && (im.large_image_url || im.image_url), year: m.year || (m.published && m.published.prop && m.published.prop.from && m.published.prop.from.year) || '', format: m.type || ''}; }).filter(function(m){ return m.cover; });
+  return (j.data || []).map(function(m){ var im = m.images && m.images.jpg; return {title: m.title_english || m.title, alt: m.title, cover: im && (im.large_image_url || im.image_url), year: m.year || (m.published && m.published.prop && m.published.prop.from && m.published.prop.from.year) || '', format: m.type || '', pub: pubMap(m.status)}; }).filter(function(m){ return m.cover; });
 }
 var cache = {};
 async function searchCovers(q, type){
@@ -204,18 +214,26 @@ $('addBtn').onclick = addItem;
 $('nameIn').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addItem(); } });
 async function addItem(){
   var name = $('nameIn').value.trim(); if (!name){ $('nameIn').focus(); return; }
-  var it = {id: newId(), name: name, type: ui.type, cover: ui.pick ? ui.pick.cover : '', year: ui.pick ? String(ui.pick.year || '') : '', where: $('whereIn').value.trim(), status: ui.status, added_by: S.me, created: new Date().toISOString(), scores: {}};
+  var it = {id: newId(), name: name, type: ui.type, cover: ui.pick ? ui.pick.cover : '', year: ui.pick ? String(ui.pick.year || '') : '', pub: ui.pick ? (ui.pick.pub || '') : '', where: $('whereIn').value.trim(), status: ui.status, added_by: S.me, created: new Date().toISOString(), scores: {}};
   if (ui.status === 'rated' && ui.score) it.scores[S.me] = ui.score;
   S.items.unshift(it); cacheSave();
   $('nameIn').value = ''; $('whereIn').value = ''; ui.pick = null; ui.score = ''; paintScores(); $('pickCov').hidden = true; $('sugg').hidden = true;
   if (it.status !== ui.tab){ setTab(it.status); } else render();
-  var r = await sb.from('shelf_items').insert({id: it.id, name: it.name, type: it.type, cover: it.cover, year: it.year, where_to: it.where, status: it.status});
+  var r = await sb.from('shelf_items').insert({id: it.id, name: it.name, type: it.type, cover: it.cover, year: it.year, pub_status: it.pub, where_to: it.where, status: it.status});
   if (r.error){ toast('Could not save: ' + r.error.message, 5000); S.items = S.items.filter(function(x){ return x !== it; }); cacheSave(); render(); return; }
   if (it.scores[S.me]) await sb.from('shelf_scores').upsert({item_id: it.id, user_email: S.me, score: it.scores[S.me]});
-  if (!it.cover) autoCover(it);
+  if (!it.cover) autoCover(it); else if (!it.pub) autoPub(it);
+}
+var pubTried = {};
+async function autoPub(it){
+  if (pubTried[it.id]) return; pubTried[it.id] = 1;
+  try {
+    var res = await searchCovers(it.name, it.type); var m = res.length && res[0];
+    if (m && m.pub && m.pub !== it.pub){ it.pub = m.pub; cacheSave(); render(); await sb.from('shelf_items').update({pub_status: it.pub, updated_at: new Date().toISOString()}).eq('id', it.id); }
+  } catch(e){}
 }
 async function autoCover(it){
-  try { var res = await searchCovers(it.name, it.type); if (res.length){ it.cover = res[0].cover; it.year = it.year || String(res[0].year || ''); cacheSave(); render(); await sb.from('shelf_items').update({cover: it.cover, year: it.year, updated_at: new Date().toISOString()}).eq('id', it.id); } } catch(e){}
+  try { var res = await searchCovers(it.name, it.type); if (res.length){ it.cover = res[0].cover; it.year = it.year || String(res[0].year || ''); if (res[0].pub) it.pub = res[0].pub; pubTried[it.id] = 1; cacheSave(); render(); await sb.from('shelf_items').update({cover: it.cover, year: it.year, pub_status: it.pub || '', updated_at: new Date().toISOString()}).eq('id', it.id); } } catch(e){}
 }
 
 /* ---------- list ---------- */
@@ -243,7 +261,7 @@ function render(){
     var others = Object.keys(r.scores).filter(function(e){ return e !== S.me; }).map(function(e){ return '<span class="oth" title="' + esc(nameOf(e)) + '\'s score">' + esc(nameOf(e)) + ' <b class="' + esc(r.scores[e]) + '">' + esc(r.scores[e]) + '</b></span>'; }).join('');
     var right = r.status === 'towatch' ? '<button type="button" class="watched" data-a="start">▶ Start</button>' : r.status === 'watching' ? '<button type="button" class="watched" data-a="watched">Done ✓</button>' : '<div class="scoreblock"><button type="button" class="chip ' + esc(mine) + '" data-a="score" title="Tap to set your score">' + (mine || '?') + '</button>' + others + '</div>';
     return '<div class="row t-' + esc(r.type) + '" data-id="' + esc(r.id) + '"><button type="button" class="cov" data-a="cover" title="Change cover">' + (r.cover ? '<img class="cov" src="' + esc(r.cover) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<span class="cov" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;text-align:center">no cover</span>') + '</button>' +
-      '<div class="info"><input class="nm" data-f="name" value="' + esc(r.name) + '"><div class="meta">' + (r.type === 'manga' ? 'Manga' : 'Anime') + (r.year ? ' · ' + esc(r.year) : '') + ' · added by ' + esc(nameOf(r.added_by)) + '</div></div>' + right +
+      '<div class="info"><input class="nm" data-f="name" value="' + esc(r.name) + '"><div class="meta">' + (r.type === 'manga' ? 'Manga' : 'Anime') + (r.year ? ' · ' + esc(r.year) : '') + (r.pub ? ' · <span class="pub p-' + esc(r.pub) + '">' + PUB[r.pub] + '</span>' : '') + ' · added by ' + esc(nameOf(r.added_by)) + '</div></div>' + right +
       '<input class="wh" data-f="where" list="whereList" placeholder="Where to watch" value="' + esc(r.where || '') + '">' +
       (r.added_by === S.me ? '<button type="button" class="rm" data-a="del" title="Delete">×</button>' : '<span></span>') + '</div>';
   }).join('') : '<div class="empty">' + (S.items.length ? 'Nothing here with these filters.' : 'Nothing yet. Type a name above to add the first one.') + '</div>';
@@ -317,11 +335,12 @@ async function refresh(){
     var res = await Promise.all([sb.from('shelf_items').select('*').order('created_at', {ascending: false}), sb.from('shelf_scores').select('*'), sb.rpc('shelf_people')]);
     res.forEach(function(r){ if (r.error) throw r.error; });
     var scores = {}; res[1].data.forEach(function(x){ (scores[x.item_id] = scores[x.item_id] || {})[x.user_email] = x.score; });
-    S.items = res[0].data.map(function(x){ return {id: x.id, name: x.name, type: x.type, cover: x.cover || '', year: x.year || '', where: x.where_to || '', status: x.status, added_by: x.added_by, created: x.created_at, scores: scores[x.id] || {}}; });
+    S.items = res[0].data.map(function(x){ return {id: x.id, name: x.name, type: x.type, cover: x.cover || '', year: x.year || '', pub: x.pub_status || '', where: x.where_to || '', status: x.status, added_by: x.added_by, created: x.created_at, scores: scores[x.id] || {}}; });
     S.people = {}; res[2].data.forEach(function(p){ S.people[p.email] = p.name; });
     cacheSave(); paintUser();
     var ae = document.activeElement; if (!(ae && ae.closest && ae.closest('#list'))) render();
     S.items.filter(function(r){ return !r.cover; }).slice(0, 3).forEach(autoCover);
+    S.items.filter(function(r){ return r.cover && (!r.pub || r.pub === 'on' || r.pub === 'soon') && !pubTried[r.id]; }).slice(0, 4).forEach(autoPub);
   } catch(e){ /* offline: keep showing the cached list */ }
   busy = false;
 }
