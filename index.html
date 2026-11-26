@@ -60,6 +60,8 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
 .chip{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:2px dashed var(--line);background:none;font-weight:800;font-size:20px;color:var(--muted)}
 .chip.sm{width:36px;height:36px;font-size:17px}
 .chip.S,.chip.A,.chip.B,.chip.C{border-style:solid}
+.ro #add{display:none}
+.ro .dname{pointer-events:none}
 .detail{position:fixed;inset:0;z-index:15;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top)}
 .dhead{display:flex;align-items:center;padding:12px 16px;max-width:640px;margin:0 auto}
 .dhead .linkbtn{font-size:17px;text-decoration:none;color:var(--fg)}
@@ -150,7 +152,7 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
 <script src="install.js"></script>
 <script src="supabase.js"></script>
 <script>
-var APP_VERSION = '2.4.1';
+var APP_VERSION = '2.5.0';
 var $ = function(id){ return document.getElementById(id); };
 $('ver').textContent = 'v' + APP_VERSION; $('ver2').textContent = APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -161,10 +163,11 @@ $('whereList').innerHTML = PLACES.map(function(p){ return '<option value="' + es
 
 /* ---------- state ---------- */
 var CACHE_KEY = 'anime-shelf-cache-v2', OLD_KEY = 'anime-shelf-v1', MIGRATED = 'anime-shelf-migrated';
-var S = {me: '', people: {}, items: []};
+var S = {me: '', people: {}, items: [], ro: false};
+var RO_KEY = 'anime-shelf-view-only';
 var ui = {type: 'anime', status: 'rated', score: '', tab: 'rated', filterType: 'all', filterScore: 'all', by: 'all', q: '', sort: 'score', pick: null, detail: null};
 try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c && c.items){ S.items = c.items; S.people = c.people || {}; S.me = c.me || ''; } } catch(e){}
-function cacheSave(){ try { localStorage.setItem(CACHE_KEY, JSON.stringify({items: S.items, people: S.people, me: S.me})); } catch(e){} }
+function cacheSave(){ if (S.ro) return; try { localStorage.setItem(CACHE_KEY, JSON.stringify({items: S.items, people: S.people, me: S.me})); } catch(e){} }
 function nameOf(email){ return S.people[email] || (email || '?').split('@')[0]; }
 function newId(){ return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 
@@ -271,7 +274,7 @@ async function addItem(){
 }
 var pubTried = {};
 async function autoPub(it){
-  if (pubTried[it.id]) return; pubTried[it.id] = 1;
+  if (S.ro || pubTried[it.id]) return; pubTried[it.id] = 1;
   try {
     var pub = '', al = it.al_id || 0;
     if (!al){
@@ -286,13 +289,17 @@ async function autoPub(it){
   } catch(e){}
 }
 async function autoCover(it){
+  if (S.ro) return;
   try { var res = await searchCovers(it.name, it.type); if (res.length){ it.cover = res[0].cover; it.year = it.year || String(res[0].year || ''); if (!it.al_id && res[0].id) it.al_id = res[0].id; cacheSave(); render(); await sb.from('shelf_items').update({cover: it.cover, year: it.year, al_id: it.al_id || 0, updated_at: new Date().toISOString()}).eq('id', it.id); } } catch(e){}
   autoPub(it);
 }
 
 /* ---------- list ---------- */
 var ORDER = {S:0, A:1, B:2, C:3, '':4};
-function myScore(it){ return it.scores[S.me] || ''; }
+function myScore(it){
+  if (S.ro){ var v = Object.keys(it.scores).map(function(k){ return it.scores[k]; }).sort(function(a, b){ return ORDER[a] - ORDER[b]; }); return v[0] || ''; }
+  return it.scores[S.me] || '';
+}
 function shown(){
   var q = ui.q.toLowerCase();
   var l = S.items.filter(function(r){ return r.status === ui.tab && (ui.filterType === 'all' || r.type === ui.filterType) && (ui.filterScore === 'all' || myScore(r) === ui.filterScore) && (ui.by === 'all' || r.added_by === ui.by) && (!q || r.name.toLowerCase().includes(q) || (r.where || '').toLowerCase().includes(q)); });
@@ -348,12 +355,23 @@ function renderDetail(){
     '<input class="inp dwhere" data-f="where" list="whereList" placeholder="Where to watch / read" value="' + esc(r.where || '') + '">' +
     '<div id="dinfo">' + infoHtml + '</div>' +
     '<div class="dsmall">Added by ' + esc(nameOf(r.added_by)) + (r.created ? ' · ' + esc(r.created.slice(0, 10)) : '') + '</div></div>';
+  if (S.ro) roDetail(r);
+}
+function roDetail(r){
+  var d = $('detail');
+  ['[data-d=del]', '.dseg', '.dscore', '.dwhere'].forEach(function(q){ var e = d.querySelector(q); if (e) e.remove(); });
+  var cv = d.querySelector('.dcov'); if (cv){ cv.removeAttribute('data-d'); cv.disabled = true; }
+  var nm = d.querySelector('.dname'); if (nm){ nm.readOnly = true; nm.tabIndex = -1; }
+  var st = {rated: '✓ Done', watching: '▶ Now', towatch: '+ Later'}[r.status] || '';
+  var sc = Object.keys(r.scores).map(function(k){ return '<span class="oth">' + esc(k) + ' <b class="' + esc(r.scores[k]) + '">' + esc(r.scores[k]) + '</b></span>'; }).join('');
+  var html = '<div class="dscore"><span>' + st + '</span>' + sc + '</div>' + (r.where ? '<div class="dline">' + esc(r.where) + '</div>' : '');
+  var info = d.querySelector('#dinfo'); if (info) info.insertAdjacentHTML('beforebegin', html);
 }
 function stripHtml(t){ return String(t || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }
 async function loadInfo(r){
   if (!r) return; var box = function(){ return $('detail').querySelector('#dinfo'); };
   try {
-    if (!r.al_id){ if (box()) box().innerHTML = '<div class="dsmall">Loading…</div>'; var res = await searchCovers(r.name, r.type); if (res[0] && res[0].id){ r.al_id = res[0].id; cacheSave(); sb.from('shelf_items').update({al_id: r.al_id}).eq('id', r.id); } }
+    if (!r.al_id){ if (box()) box().innerHTML = '<div class="dsmall">Loading…</div>'; var res = await searchCovers(r.name, r.type); if (res[0] && res[0].id){ r.al_id = res[0].id; cacheSave(); if (!S.ro) sb.from('shelf_items').update({al_id: r.al_id}).eq('id', r.id); } }
     if (!r.al_id){ if (box() && ui.detail === r.id) box().innerHTML = ''; return; }
     if (box() && !box().innerHTML) box().innerHTML = '<div class="dsmall">Loading…</div>';
     var c = await alChain(r.al_id); if (ui.detail !== r.id) return;
@@ -364,7 +382,7 @@ async function loadInfo(r){
     var html = (bits.length ? '<div class="dline">' + esc(bits.join(' · ')) + '</div>' : '') + ((m.genres || []).length ? '<div class="dline dim">' + esc(m.genres.join(' · ')) + '</div>' : '') + (syn ? '<p class="dsyn">' + esc(syn) + '</p>' : '');
     if (c.list.length > 1) html += '<div class="dh">Seasons / parts</div>' + c.list.map(function(e){ return '<div class="dpart"><span class="pub p-' + esc(e.pub) + '">' + (SYM[e.pub] || '·') + '</span> ' + esc(e.title) + (e.year ? ' <small>' + esc(e.year) + '</small>' : '') + '</div>'; }).join('');
     if (box()) box().innerHTML = html;
-    if (c.pub && c.pub !== r.pub){ r.pub = c.pub; cacheSave(); renderDetail(); sb.from('shelf_items').update({pub_status: r.pub, updated_at: new Date().toISOString()}).eq('id', r.id); }
+    if (c.pub && c.pub !== r.pub){ r.pub = c.pub; cacheSave(); renderDetail(); if (!S.ro) sb.from('shelf_items').update({pub_status: r.pub, updated_at: new Date().toISOString()}).eq('id', r.id); }
   } catch(e){ if (box()) box().innerHTML = ''; }
 }
 $('detail').addEventListener('click', async function(e){
@@ -423,13 +441,26 @@ var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 var sb = null, sess = null, busy = false, started = false;
 function gate(html){ $('gate').hidden = !html; $('gate').innerHTML = html || ''; $('app').hidden = !!html; }
 function paintUser(){
-  var el = $('syncUi'); if (!sess){ el.innerHTML = ''; return; }
+  var el = $('syncUi');
+  if (S.ro){
+    el.innerHTML = '<span>👁 View only</span><button class="linkbtn" id="roSignIn" type="button">Sign in</button>';
+    $('roSignIn').onclick = function(){ try { localStorage.removeItem(RO_KEY); } catch(e){} sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}}); };
+    return;
+  }
+  if (!sess){ el.innerHTML = ''; return; }
   el.innerHTML = '<span title="' + esc(sess.user.email || '') + '">☁ ' + esc(nameOf(S.me)) + '</span><button class="linkbtn" id="signOutBtn" type="button">Sign out</button>';
   $('signOutBtn').onclick = function(){ sb.auth.signOut().then(function(){ location.reload(); }); };
 }
 async function refresh(){
-  if (!sb || !sess || busy) return; busy = true;
+  if (!sb || (!sess && !S.ro) || busy) return; busy = true;
   try {
+    if (S.ro){
+      var pr = await sb.rpc('shelf_public'); if (pr.error) throw pr.error;
+      S.items = (pr.data.items || []).map(function(x){ return {id: x.id, name: x.name, type: x.type, cover: x.cover || '', year: x.year || '', pub: x.pub_status || '', al_id: x.al_id || 0, where: x.where_to || '', status: x.status, added_by: x.added_by, created: x.created_at, scores: x.scores || {}}; });
+      S.people = {}; (pr.data.people || []).forEach(function(n){ S.people[n] = n; });
+      paintUser(); render(); if (ui.detail) renderDetail();
+      busy = false; return;
+    }
     var res = await Promise.all([sb.from('shelf_items').select('*').order('created_at', {ascending: false}), sb.from('shelf_scores').select('*'), sb.rpc('shelf_people')]);
     res.forEach(function(r){ if (r.error) throw r.error; });
     var scores = {}; res[1].data.forEach(function(x){ (scores[x.item_id] = scores[x.item_id] || {})[x.user_email] = x.score; });
@@ -455,13 +486,20 @@ async function migrateOld(){
     localStorage.setItem(MIGRATED, '1'); toast('Moved ' + old.rows.length + ' titles from this device to the shared shelf.', 5000);
   } catch(e){}
 }
+function enterRO(){
+  S.ro = true; S.items = []; S.me = ''; document.body.classList.add('ro'); gate(''); render(); paintUser(); refresh();
+  setInterval(function(){ if (!document.hidden) refresh(); }, 60000);
+}
 (async function(){
   if (!(window.supabase && window.supabase.createClient)){ gate('<h2>Could not load</h2><p>The sync library did not load. Check your connection and reload.</p>'); return; }
   sb = window.supabase.createClient(SB_URL, SB_KEY, {auth: {persistSession: true, detectSessionInUrl: true, flowType: 'pkce'}});
   try { sess = (await sb.auth.getSession()).data.session; } catch(e){}
   if (!sess){
-    gate('<h2>Anime Shelf</h2><p>Sign in with Google to see and add to the shared shelf.</p><button class="btn primary" id="signInBtn" type="button">Sign in with Google</button>');
+    var wantRo = false; try { wantRo = localStorage.getItem(RO_KEY) === '1'; } catch(e){}
+    if (wantRo){ enterRO(); return; }
+    gate('<h2>Anime Shelf</h2><p>Sign in with Google to see and add to the shared shelf.</p><button class="btn primary" id="signInBtn" type="button">Sign in with Google</button><p style="margin-top:18px"><button class="linkbtn" id="viewBtn" type="button">Just look (view only, no sign-in)</button></p>');
     $('signInBtn').onclick = function(){ sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}}); };
+    $('viewBtn').onclick = function(){ try { localStorage.setItem(RO_KEY, '1'); } catch(e){} enterRO(); };
     return;
   }
   S.me = (sess.user.email || '').toLowerCase();

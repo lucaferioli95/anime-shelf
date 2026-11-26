@@ -2,6 +2,10 @@
 
 All notable changes to Anime Shelf, newest first. The version number is also shown in the app header.
 
+## 2.5.0 - 2026-11-26
+- View-only mode: the sign-in screen now has "Just look (view only, no sign-in)". It shows the whole shelf (covers, status, everyone's scores, where to read, synopsis and seasons) but nothing can be added or changed. The choice is remembered on that device, and a Sign in link at the top switches to the normal app.
+- Only first names and scores are shared in view-only mode, never email addresses.
+
 ## 2.4.1 - 2026-11-26
 - Manga now default to "Kindle" for where to read: new manga get it automatically when the box is left empty, and manga already on the shelf with an empty box are filled in. You can still change it per title.
 
