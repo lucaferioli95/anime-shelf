@@ -2,6 +2,9 @@
 
 All notable changes to Anime Shelf, newest first. The version number is also shown in the app header.
 
+## 2.7.1 - 2026-11-27
+- Fixed: the title suggestions were hidden inside the new add pop-up. They now show as a list under the name box again.
+
 ## 2.7.0 - 2026-11-27
 - The add box is now a round + button fixed in the bottom-right corner. Tapping it opens the add box as a pop-up (close with ✕, by tapping outside or with the back button), and it closes by itself after you add a title. The page behind is just the list.
 
