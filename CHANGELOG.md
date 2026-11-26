@@ -2,6 +2,13 @@
 
 All notable changes to Anime Shelf, newest first. The version number is also shown in the app header.
 
+## 2.6.2 - 2026-11-27
+- Removed the leftover 📖 / 📺 emoji from the list rows and the detail page, since each space only shows its own kind.
+
+## 2.6.1 - 2026-11-27
+- The Manga / Anime switch is now a single round button in the top corner showing the current space with a drawn icon (comic panels for manga, a screen with a play mark for anime). Tap it to switch.
+- Sign out (or Sign in in view-only mode) and Install / Uninstall app moved to the footer.
+
 ## 2.6.0 - 2026-11-27
 - Manga and Anime are now two separate spaces in the same app, switched with the big 📖 Manga / 📺 Anime buttons at the top, like switching profile. Each has its own colours (warm paper and orange for manga, cool blue for anime), its own lists, counts, search and filters, and the add box only adds to the space you are in.
 - The app always opens on Manga.

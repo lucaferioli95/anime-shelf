@@ -114,9 +114,10 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
  body.env-anime{--bg:#0e1224;--surface:#171c38;--fg:#e8ebfb;--muted:#8e97c0;--line:#2a3262}
 }
 .row.t-anime,.row.t-manga{background:var(--surface);border-color:var(--line);border-left:5px solid var(--accent)}
-.envs{display:flex;gap:8px;margin:8px 0 12px}
-.envs button{flex:1;border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 8px;font-size:17px;font-weight:700;color:var(--muted)}
-.envs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#envBtn:not([hidden]){display:flex}
+.envbtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:10;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:#fff;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.22);padding:0}
+.envbtn:active{transform:scale(.94)}
+.footact{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:0}
 .tab.on{border-color:var(--accent)}
 .pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
 </style>
@@ -124,13 +125,11 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 <body>
 <header>
   <h1><span id="h1t">Manga Shelf</span> <span class="ver" id="ver"></span></h1>
-  <span class="syncui sp" id="syncUi"></span>
-  <button type="button" class="linkbtn" id="installBtn">Install app</button>
 </header>
+<button type="button" class="envbtn" id="envBtn" aria-label="Switch to Anime" title="Switch between Manga and Anime" hidden></button>
 <div class="gate" id="gate" hidden></div>
 <main id="app" hidden>
-  <div class="envs" id="envs"><button type="button" data-env="manga" class="on">📖 Manga</button><button type="button" data-env="anime">📺 Anime</button></div>
-  <div class="add" id="add">
+    <div class="add" id="add">
     <div class="addrow">
       <div class="seg seg2" id="stSeg"><button type="button" data-st="rated" class="on" title="Finished">✓ Done</button><button type="button" data-st="watching" title="Watching or reading now">▶ Now</button><button type="button" data-st="towatch" title="Want to watch or read later">+ Later</button></div>
     </div>
@@ -158,11 +157,12 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 <div class="detail" id="detail" hidden></div>
 <div class="modal" id="modal" hidden><div class="box"><div style="display:flex;align-items:center;gap:8px"><b id="mTitle" style="flex:1">Choose a cover</b><button type="button" class="btn" id="mClose">Close</button></div><div class="covgrid" id="mGrid"></div></div></div>
 <div class="toast" id="toast" hidden></div>
+<p class="foot footact"><span class="syncui" id="syncUi"></span><button type="button" class="linkbtn" id="installBtn">Install app</button></p>
 <p class="foot">Version <span id="ver2"></span> · <a href="https://github.com/lucaferioli95/anime-shelf/blob/main/CHANGELOG.md">Changelog</a> · <span id="hostNote"></span> · Covers from AniList and MyAnimeList</p>
 <script src="install.js"></script>
 <script src="supabase.js"></script>
 <script>
-var APP_VERSION = '2.6.0';
+var APP_VERSION = '2.6.2';
 var $ = function(id){ return document.getElementById(id); };
 $('ver').textContent = 'v' + APP_VERSION; $('ver2').textContent = APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -330,7 +330,7 @@ function render(){
     var mine = myScore(r);
     var right = r.status === 'rated' ? '<span class="chip sm ' + esc(mine) + '">' + (mine || '?') + '</span>' : '<span class="sym">' + (r.status === 'watching' ? '▶' : '+') + '</span>';
     return '<div class="row t-' + esc(r.type) + '" data-id="' + esc(r.id) + '"><span class="covw">' + (r.cover ? '<img class="cov" src="' + esc(r.cover) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<span class="cov"></span>') + '</span>' +
-      '<div class="info"><div class="nm">' + esc(r.name) + '</div><div class="meta">' + (r.type === 'manga' ? '📖' : '📺') + (r.year ? ' ' + esc(r.year) : '') + (r.pub ? ' <span class="pub p-' + esc(r.pub) + '" title="' + esc(PUB[r.pub]) + '">' + SYM[r.pub] + '</span>' : '') + '</div></div>' + right + '</div>';
+      '<div class="info"><div class="nm">' + esc(r.name) + '</div><div class="meta">' + (r.year ? esc(r.year) : '') + (r.pub ? ' <span class="pub p-' + esc(r.pub) + '" title="' + esc(PUB[r.pub]) + '">' + SYM[r.pub] + '</span>' : '') + '</div></div>' + right + '</div>';
   }).join('') : '<div class="empty">' + (S.items.length ? 'Nothing here with these filters.' : 'Nothing yet. Type a name above to add the first one.') + '</div>';
 }
 function itemOf(el){ var d = el.closest('.row'); return d && S.items.find(function(r){ return r.id === d.dataset.id; }); }
@@ -358,7 +358,7 @@ function renderDetail(){
   $('detail').innerHTML = '<div class="dhead"><button type="button" class="linkbtn" data-d="back">‹ Back</button><span class="sp"></span>' + (r.added_by === S.me ? '<button type="button" class="rm" data-d="del" title="Delete">🗑</button>' : '') + '</div>' +
     '<div class="dbody"><button type="button" class="dcov" data-d="cover" title="Change cover">' + (r.cover ? '<img src="' + esc(r.cover) + '" alt="">' : '<span>no cover</span>') + '</button>' +
     '<input class="dname" data-f="name" value="' + esc(r.name) + '">' +
-    '<div class="dmeta">' + (r.type === 'manga' ? '📖 Manga' : '📺 Anime') + (r.year ? ' · ' + esc(r.year) : '') + (r.pub ? ' · <span class="pub p-' + esc(r.pub) + '">' + PUB[r.pub] + '</span>' : '') + '</div>' +
+    '<div class="dmeta">' + (r.type === 'manga' ? 'Manga' : 'Anime') + (r.year ? ' · ' + esc(r.year) : '') + (r.pub ? ' · <span class="pub p-' + esc(r.pub) + '">' + PUB[r.pub] + '</span>' : '') + '</div>' +
     '<div class="seg seg2 dseg"><button type="button" data-d="st" data-st="rated" class="' + (r.status === 'rated' ? 'on' : '') + '">✓ Done</button><button type="button" data-d="st" data-st="watching" class="' + (r.status === 'watching' ? 'on' : '') + '">▶ Now</button><button type="button" data-d="st" data-st="towatch" class="' + (r.status === 'towatch' ? 'on' : '') + '">+ Later</button></div>' +
     '<div class="dscore"><div class="scores">' + ['S','A','B','C'].map(function(x){ return '<button type="button" class="sc ' + (mine === x ? 'on' : '') + '" data-d="sc" data-s="' + x + '">' + x + '</button>'; }).join('') + '</div>' + others + '</div>' +
     '<input class="inp dwhere" data-f="where" list="whereList" placeholder="Where to watch / read" value="' + esc(r.where || '') + '">' +
@@ -419,6 +419,11 @@ $('detail').addEventListener('change', async function(e){
   var q = await sb.from('shelf_items').update(patch).eq('id', r.id); if (q.error){ toast('Could not save: ' + q.error.message, 5000); refresh(); }
   if (f === 'name' && !r.cover) autoCover(r);
 });
+var SV = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+var ICON = {
+  manga: SV + '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 12h17M13 3.5V12M9 12v8.5"/></svg>',
+  anime: SV + '<rect x="3" y="5" width="18" height="12.5" rx="2.5"/><path d="M10.2 9.2v4.1l3.6-2.05z" fill="currentColor"/><path d="M8.5 20.5h7M12 17.5v3"/></svg>'
+};
 var ENV = {
   manga: {title: 'Manga Shelf', theme: '#e5822f', ph: 'Name of the manga…', where: 'Where to read (Kindle…)'},
   anime: {title: 'Anime Shelf', theme: '#4f6bed', ph: 'Name of the anime…', where: 'Where to watch'}
@@ -429,12 +434,12 @@ function setEnv(e){
   var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', ENV[e].theme);
   $('h1t').textContent = ENV[e].title; $('nameIn').placeholder = ENV[e].ph; $('whereIn').placeholder = ENV[e].where;
   $('nameIn').value = ''; $('q').value = ''; $('pickCov').hidden = true; $('sugg').hidden = true;
-  Array.prototype.forEach.call($('envs').children, function(b){ b.classList.toggle('on', b.dataset.env === e); });
+  $('envBtn').innerHTML = ICON[e]; $('envBtn').setAttribute('aria-label', 'Switch to ' + (e === 'manga' ? 'Anime' : 'Manga'));
   Array.prototype.forEach.call(document.querySelectorAll('.filters .pill'), function(x){ x.classList.toggle('on', x.dataset.sc === 'all'); });
   if (!$('detail').hidden) closeDetail();
   render(); window.scrollTo(0, 0);
 }
-$('envs').addEventListener('click', function(ev){ var b = ev.target.closest('button'); if (b && b.dataset.env !== ui.env) setEnv(b.dataset.env); });
+$('envBtn').addEventListener('click', function(){ setEnv(ui.env === 'manga' ? 'anime' : 'manga'); });
 document.body.classList.add('env-manga');
 function setTab(t){ ui.tab = t; Array.prototype.forEach.call($('tabs').children, function(x){ x.classList.toggle('on', x.dataset.tab === t); }); render(); }
 $('tabs').addEventListener('click', function(e){ var b = e.target.closest('.tab'); if (b) setTab(b.dataset.tab); });
@@ -465,7 +470,7 @@ $('modal').addEventListener('click', function(e){ if (e.target === $('modal')) $
 var SB_URL = 'https://jsddqdmaatosqvbdrzjo.supabase.co';
 var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzZGRxZG1hYXRvc3F2YmRyempvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0OTkwMTEsImV4cCI6MjEwMzA3NTAxMX0.sHI2j5w3xjRJhkD9EUqU2l1ZxgW164DqyIdEyGGgAXs';
 var sb = null, sess = null, busy = false, started = false;
-function gate(html){ $('gate').hidden = !html; $('gate').innerHTML = html || ''; $('app').hidden = !!html; }
+function gate(html){ $('gate').hidden = !html; $('gate').innerHTML = html || ''; $('app').hidden = !!html; $('envBtn').hidden = !!html; }
 function paintUser(){
   var el = $('syncUi');
   if (S.ro){
