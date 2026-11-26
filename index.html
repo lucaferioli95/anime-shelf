@@ -60,7 +60,7 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
 .chip{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:2px dashed var(--line);background:none;font-weight:800;font-size:20px;color:var(--muted)}
 .chip.sm{width:36px;height:36px;font-size:17px}
 .chip.S,.chip.A,.chip.B,.chip.C{border-style:solid}
-.ro #add{display:none}
+.ro #add,.ro .fab{display:none!important}
 .ro .dname{pointer-events:none}
 .detail{position:fixed;inset:0;z-index:15;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top)}
 .dhead{display:flex;align-items:center;padding:12px 16px;max-width:640px;margin:0 auto}
@@ -120,6 +120,14 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 .footact{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:0}
 .tab.on{border-color:var(--accent)}
 .pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#add{display:none}
+#add.open{display:grid;position:fixed;z-index:30;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 16px);max-width:560px;margin:0 auto;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.addback{position:fixed;inset:0;z-index:29;background:rgba(10,8,20,.5)}
+.addhead{display:flex;align-items:center;justify-content:space-between;font-size:17px}
+.addhead .linkbtn{font-size:20px;text-decoration:none;padding:4px 8px}
+.fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:12;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:34px;line-height:1;font-weight:300;display:flex;align-items:center;justify-content:center;padding:0 0 3px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.fab[hidden]{display:none}
+.fab:active{transform:scale(.94)}
 </style>
 </head>
 <body>
@@ -129,7 +137,10 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 <button type="button" class="envbtn" id="envBtn" aria-label="Switch to Anime" title="Switch between Manga and Anime" hidden></button>
 <div class="gate" id="gate" hidden></div>
 <main id="app" hidden>
-    <div class="add" id="add">
+    <button type="button" class="fab" id="fab" aria-label="Add a title" title="Add a title">+</button>
+  <div class="addback" id="addBack" hidden></div>
+  <div class="add" id="add">
+    <div class="addhead"><b id="addTitle">Add a title</b><button type="button" class="linkbtn" id="addClose" aria-label="Close">✕</button></div>
     <div class="addrow">
       <div class="seg seg2" id="stSeg"><button type="button" data-st="rated" class="on" title="Finished">✓ Done</button><button type="button" data-st="watching" title="Watching or reading now">▶ Now</button><button type="button" data-st="towatch" title="Want to watch or read later">+ Later</button></div>
     </div>
@@ -162,7 +173,7 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 <script src="install.js"></script>
 <script src="supabase.js"></script>
 <script>
-var APP_VERSION = '2.6.2';
+var APP_VERSION = '2.7.0';
 var $ = function(id){ return document.getElementById(id); };
 $('ver').textContent = 'v' + APP_VERSION; $('ver2').textContent = APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -268,6 +279,20 @@ $('sugg').addEventListener('click', function(e){
   ui.pick = m; $('nameIn').value = m.title; $('pickCov').src = m.cover; $('pickCov').hidden = false; $('sugg').hidden = true;
 });
 $('addBtn').onclick = addItem;
+function openAdd(){
+  if (S.ro) return;
+  $('add').classList.add('open'); $('addBack').hidden = false; $('fab').hidden = true; document.body.style.overflow = 'hidden';
+  $('addTitle').textContent = ui.env === 'manga' ? 'Add a manga' : 'Add an anime';
+  try { history.pushState({a: 1}, ''); } catch(e){}
+  setTimeout(function(){ $('nameIn').focus(); }, 50);
+}
+function closeAdd(fromPop){
+  if (!$('add').classList.contains('open')) return;
+  $('add').classList.remove('open'); $('addBack').hidden = true; $('fab').hidden = false; $('sugg').hidden = true; document.body.style.overflow = '';
+  if (!fromPop){ try { if (history.state && history.state.a) history.back(); } catch(e){} }
+}
+$('fab').onclick = openAdd; $('addClose').onclick = function(){ closeAdd(); }; $('addBack').onclick = function(){ closeAdd(); };
+window.addEventListener('popstate', function(){ closeAdd(true); });
 $('nameIn').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addItem(); } });
 async function addItem(){
   var name = $('nameIn').value.trim(); if (!name){ $('nameIn').focus(); return; }
@@ -275,6 +300,7 @@ async function addItem(){
   if (ui.status === 'rated' && ui.score) it.scores[S.me] = ui.score;
   S.items.unshift(it); cacheSave();
   $('nameIn').value = ''; $('whereIn').value = ''; ui.pick = null; ui.score = ''; paintScores(); $('pickCov').hidden = true; $('sugg').hidden = true;
+  closeAdd();
   if (it.status !== ui.tab){ setTab(it.status); } else render();
   var r = await sb.from('shelf_items').insert({id: it.id, name: it.name, type: it.type, cover: it.cover, year: it.year, pub_status: '', al_id: it.al_id, where_to: it.where, status: it.status});
   if (r.error){ toast('Could not save: ' + r.error.message, 5000); S.items = S.items.filter(function(x){ return x !== it; }); cacheSave(); render(); return; }
@@ -425,7 +451,7 @@ var ICON = {
   anime: SV + '<rect x="3" y="5" width="18" height="12.5" rx="2.5"/><path d="M10.2 9.2v4.1l3.6-2.05z" fill="currentColor"/><path d="M8.5 20.5h7M12 17.5v3"/></svg>'
 };
 var ENV = {
-  manga: {title: 'Manga Shelf', theme: '#e5822f', ph: 'Name of the manga…', where: 'Where to read (Kindle…)'},
+  manga: {title: 'Manga Shelf', theme: '#e5822f', ph: 'Name of the manga…', where: 'Where to read'},
   anime: {title: 'Anime Shelf', theme: '#4f6bed', ph: 'Name of the anime…', where: 'Where to watch'}
 };
 function setEnv(e){
@@ -437,6 +463,7 @@ function setEnv(e){
   $('envBtn').innerHTML = ICON[e]; $('envBtn').setAttribute('aria-label', 'Switch to ' + (e === 'manga' ? 'Anime' : 'Manga'));
   Array.prototype.forEach.call(document.querySelectorAll('.filters .pill'), function(x){ x.classList.toggle('on', x.dataset.sc === 'all'); });
   if (!$('detail').hidden) closeDetail();
+  closeAdd();
   render(); window.scrollTo(0, 0);
 }
 $('envBtn').addEventListener('click', function(){ setEnv(ui.env === 'manga' ? 'anime' : 'manga'); });
