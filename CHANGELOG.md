@@ -2,6 +2,11 @@
 
 All notable changes to Anime Shelf, newest first. The version number is also shown in the app header.
 
+## 2.6.0 - 2026-11-27
+- Manga and Anime are now two separate spaces in the same app, switched with the big 📖 Manga / 📺 Anime buttons at the top, like switching profile. Each has its own colours (warm paper and orange for manga, cool blue for anime), its own lists, counts, search and filters, and the add box only adds to the space you are in.
+- The app always opens on Manga.
+- The old All / Anime / Manga filter is gone, since it is no longer needed.
+
 ## 2.5.0 - 2026-11-26
 - View-only mode: the sign-in screen now has "Just look (view only, no sign-in)". It shows the whole shelf (covers, status, everyone's scores, where to read, synopsis and seasons) but nothing can be added or changed. The choice is remembered on that device, and a Sign in link at the top switches to the normal app.
 - Only first names and scores are shared in view-only mode, never email addresses.

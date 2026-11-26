@@ -107,19 +107,31 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
 .gate{max-width:420px;margin:60px auto;padding:24px;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:16px}
 .gate p{color:var(--muted)}
 .syncui{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+body.env-manga{--bg:#fbf3e8;--surface:#fffaf3;--fg:#2c1c10;--muted:#8a7058;--line:#ecd9c3;--accent:#e5822f}
+body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--line:#d3d9ee;--accent:#4f6bed}
+@media (prefers-color-scheme:dark){
+ body.env-manga{--bg:#1e1510;--surface:#2a1d14;--fg:#f3e8dc;--muted:#b39a82;--line:#46321f}
+ body.env-anime{--bg:#0e1224;--surface:#171c38;--fg:#e8ebfb;--muted:#8e97c0;--line:#2a3262}
+}
+.row.t-anime,.row.t-manga{background:var(--surface);border-color:var(--line);border-left:5px solid var(--accent)}
+.envs{display:flex;gap:8px;margin:8px 0 12px}
+.envs button{flex:1;border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 8px;font-size:17px;font-weight:700;color:var(--muted)}
+.envs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab.on{border-color:var(--accent)}
+.pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
 </style>
 </head>
 <body>
 <header>
-  <h1>Anime Shelf <span class="ver" id="ver"></span></h1>
+  <h1><span id="h1t">Manga Shelf</span> <span class="ver" id="ver"></span></h1>
   <span class="syncui sp" id="syncUi"></span>
   <button type="button" class="linkbtn" id="installBtn">Install app</button>
 </header>
 <div class="gate" id="gate" hidden></div>
 <main id="app" hidden>
+  <div class="envs" id="envs"><button type="button" data-env="manga" class="on">📖 Manga</button><button type="button" data-env="anime">📺 Anime</button></div>
   <div class="add" id="add">
     <div class="addrow">
-      <div class="seg" id="typeSeg"><button type="button" data-t="anime" class="on">Anime</button><button type="button" data-t="manga">Manga</button></div>
       <div class="seg seg2" id="stSeg"><button type="button" data-st="rated" class="on" title="Finished">✓ Done</button><button type="button" data-st="watching" title="Watching or reading now">▶ Now</button><button type="button" data-st="towatch" title="Want to watch or read later">+ Later</button></div>
     </div>
     <div class="addrow">
@@ -136,9 +148,7 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
   </div>
   <div class="tabs" id="tabs"><button type="button" class="tab on" data-tab="rated" title="Finished">✓ Done<span id="nRated"></span></button><button type="button" class="tab" data-tab="watching" title="Watching or reading now">▶ Now<span id="nNow"></span></button><button type="button" class="tab" data-tab="towatch" title="To watch or read later">+ Later<span id="nTo"></span></button></div>
   <div class="filters">
-    <button type="button" class="pill on" data-ty="all">All</button><button type="button" class="pill" data-ty="anime">Anime</button><button type="button" class="pill" data-ty="manga">Manga</button>
-    <span style="width:8px"></span>
-    <button type="button" class="pill on" data-sc="all">Any score</button><button type="button" class="pill" data-sc="S">S</button><button type="button" class="pill" data-sc="A">A</button><button type="button" class="pill" data-sc="B">B</button><button type="button" class="pill" data-sc="C">C</button>
+        <button type="button" class="pill on" data-sc="all">Any score</button><button type="button" class="pill" data-sc="S">S</button><button type="button" class="pill" data-sc="A">A</button><button type="button" class="pill" data-sc="B">B</button><button type="button" class="pill" data-sc="C">C</button>
     <input type="search" class="inp" id="q" placeholder="Search…" style="max-width:150px;margin-left:auto">
     <select class="inp" id="by"><option value="all">Added by: anyone</option></select>
     <select class="inp" id="sort"><option value="score">Sort: my score</option><option value="name">Sort: name</option><option value="new">Sort: newest</option></select>
@@ -152,7 +162,7 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
 <script src="install.js"></script>
 <script src="supabase.js"></script>
 <script>
-var APP_VERSION = '2.5.0';
+var APP_VERSION = '2.6.0';
 var $ = function(id){ return document.getElementById(id); };
 $('ver').textContent = 'v' + APP_VERSION; $('ver2').textContent = APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -165,7 +175,7 @@ $('whereList').innerHTML = PLACES.map(function(p){ return '<option value="' + es
 var CACHE_KEY = 'anime-shelf-cache-v2', OLD_KEY = 'anime-shelf-v1', MIGRATED = 'anime-shelf-migrated';
 var S = {me: '', people: {}, items: [], ro: false};
 var RO_KEY = 'anime-shelf-view-only';
-var ui = {type: 'anime', status: 'rated', score: '', tab: 'rated', filterType: 'all', filterScore: 'all', by: 'all', q: '', sort: 'score', pick: null, detail: null};
+var ui = {env: 'manga', type: 'manga', status: 'rated', score: '', tab: 'rated', filterType: 'all', filterScore: 'all', by: 'all', q: '', sort: 'score', pick: null, detail: null};
 try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c && c.items){ S.items = c.items; S.people = c.people || {}; S.me = c.me || ''; } } catch(e){}
 function cacheSave(){ if (S.ro) return; try { localStorage.setItem(CACHE_KEY, JSON.stringify({items: S.items, people: S.people, me: S.me})); } catch(e){} }
 function nameOf(email){ return S.people[email] || (email || '?').split('@')[0]; }
@@ -236,7 +246,6 @@ async function searchCovers(q, type){
 
 /* ---------- add form ---------- */
 function segClick(id, attr, key, after){ $(id).addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; ui[key] = b.dataset[attr]; Array.prototype.forEach.call($(id).children, function(x){ x.classList.toggle('on', x === b); }); if (after) after(); }); }
-segClick('typeSeg', 't', 'type', function(){ ui.pick = null; $('pickCov').hidden = true; suggest(); });
 segClick('stSeg', 'st', 'status', function(){ $('addScores').style.display = ui.status === 'rated' ? '' : 'none'; });
 $('addScores').addEventListener('click', function(e){ var b = e.target.closest('.sc'); if (!b) return; ui.score = ui.score === b.dataset.s ? '' : b.dataset.s; paintScores(); });
 function paintScores(){ Array.prototype.forEach.call($('addScores').children, function(x){ x.classList.toggle('on', x.dataset.s === ui.score); }); }
@@ -302,7 +311,7 @@ function myScore(it){
 }
 function shown(){
   var q = ui.q.toLowerCase();
-  var l = S.items.filter(function(r){ return r.status === ui.tab && (ui.filterType === 'all' || r.type === ui.filterType) && (ui.filterScore === 'all' || myScore(r) === ui.filterScore) && (ui.by === 'all' || r.added_by === ui.by) && (!q || r.name.toLowerCase().includes(q) || (r.where || '').toLowerCase().includes(q)); });
+  var l = S.items.filter(function(r){ return r.status === ui.tab && r.type === ui.env && (ui.filterScore === 'all' || myScore(r) === ui.filterScore) && (ui.by === 'all' || r.added_by === ui.by) && (!q || r.name.toLowerCase().includes(q) || (r.where || '').toLowerCase().includes(q)); });
   l.sort(function(a, b){
     if (ui.sort === 'name') return a.name.localeCompare(b.name);
     if (ui.sort === 'new') return (b.created || '').localeCompare(a.created || '');
@@ -312,9 +321,9 @@ function shown(){
 }
 function render(){
   var l = shown();
-  $('nRated').textContent = S.items.filter(function(r){ return r.status === 'rated'; }).length;
-  $('nNow').textContent = S.items.filter(function(r){ return r.status === 'watching'; }).length;
-  $('nTo').textContent = S.items.filter(function(r){ return r.status === 'towatch'; }).length;
+  $('nRated').textContent = S.items.filter(function(r){ return r.status === 'rated' && r.type === ui.env; }).length;
+  $('nNow').textContent = S.items.filter(function(r){ return r.status === 'watching' && r.type === ui.env; }).length;
+  $('nTo').textContent = S.items.filter(function(r){ return r.status === 'towatch' && r.type === ui.env; }).length;
   var by = $('by'), cur = ui.by;
   by.innerHTML = '<option value="all">Added by: anyone</option>' + Object.keys(S.people).map(function(e){ return '<option value="' + esc(e) + '">' + esc(S.people[e]) + '</option>'; }).join(''); by.value = cur;
   $('list').innerHTML = l.length ? l.map(function(r){
@@ -410,6 +419,23 @@ $('detail').addEventListener('change', async function(e){
   var q = await sb.from('shelf_items').update(patch).eq('id', r.id); if (q.error){ toast('Could not save: ' + q.error.message, 5000); refresh(); }
   if (f === 'name' && !r.cover) autoCover(r);
 });
+var ENV = {
+  manga: {title: 'Manga Shelf', theme: '#e5822f', ph: 'Name of the manga…', where: 'Where to read (Kindle…)'},
+  anime: {title: 'Anime Shelf', theme: '#4f6bed', ph: 'Name of the anime…', where: 'Where to watch'}
+};
+function setEnv(e){
+  ui.env = e; ui.type = e; ui.pick = null; ui.q = ''; ui.by = 'all'; ui.filterScore = 'all';
+  document.body.classList.remove('env-manga', 'env-anime'); document.body.classList.add('env-' + e);
+  var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', ENV[e].theme);
+  $('h1t').textContent = ENV[e].title; $('nameIn').placeholder = ENV[e].ph; $('whereIn').placeholder = ENV[e].where;
+  $('nameIn').value = ''; $('q').value = ''; $('pickCov').hidden = true; $('sugg').hidden = true;
+  Array.prototype.forEach.call($('envs').children, function(b){ b.classList.toggle('on', b.dataset.env === e); });
+  Array.prototype.forEach.call(document.querySelectorAll('.filters .pill'), function(x){ x.classList.toggle('on', x.dataset.sc === 'all'); });
+  if (!$('detail').hidden) closeDetail();
+  render(); window.scrollTo(0, 0);
+}
+$('envs').addEventListener('click', function(ev){ var b = ev.target.closest('button'); if (b && b.dataset.env !== ui.env) setEnv(b.dataset.env); });
+document.body.classList.add('env-manga');
 function setTab(t){ ui.tab = t; Array.prototype.forEach.call($('tabs').children, function(x){ x.classList.toggle('on', x.dataset.tab === t); }); render(); }
 $('tabs').addEventListener('click', function(e){ var b = e.target.closest('.tab'); if (b) setTab(b.dataset.tab); });
 document.querySelector('.filters').addEventListener('click', function(e){
@@ -486,6 +512,7 @@ async function migrateOld(){
     localStorage.setItem(MIGRATED, '1'); toast('Moved ' + old.rows.length + ' titles from this device to the shared shelf.', 5000);
   } catch(e){}
 }
+setEnv('manga');
 function enterRO(){
   S.ro = true; S.items = []; S.me = ''; document.body.classList.add('ro'); gate(''); render(); paintUser(); refresh();
   setInterval(function(){ if (!document.hidden) refresh(); }, 60000);
