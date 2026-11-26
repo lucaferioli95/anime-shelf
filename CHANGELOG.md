@@ -2,6 +2,12 @@
 
 All notable changes to Anime Shelf, newest first. The version number is also shown in the app header.
 
+## 2.4.0 - 2026-11-26
+- Simpler list: each title is one clean row with its cover, name, a 📺 anime or 📖 manga icon, the year, a status symbol (✓ completed, ● ongoing, ■ stopped, ◌ upcoming) and your score (or ▶ / + for Now and Later).
+- Tap a title to open a full-screen page. There you can edit the name, move it between Done, Now and Later, set your score, change where to watch, change the cover and delete it (if you added it). It also shows episodes or chapters, genres, the AniList rating, a short synopsis and the list of seasons. The phone's back button closes the page.
+- The status now looks at the whole series, not one season: AniList sequel links are followed, so a series is Ongoing if any later season is airing or announced, and Completed only when all parts are finished. Manga and anime with the same title are checked separately.
+- The matched AniList entry is remembered for each title. If a title matched the wrong thing, tap its cover on the detail page and pick the right entry.
+
 ## 2.3.0 - 2026-11-26
 - New automatic publication status next to the year: ✓ Completed, ● Ongoing, ■ Stopped (cancelled, discontinued or on hiatus) or ◌ Upcoming. It is looked up from AniList (Jikan as backup) when you pick a title, filled in for the titles already on the shelf, and ongoing titles are re-checked so they turn to Completed when they end.
 - Titles added without picking a suggestion get it too, matched by name.

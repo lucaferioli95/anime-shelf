@@ -48,25 +48,39 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
 .pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:14px}
 .pill.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .list{display:grid;gap:8px}
-.row{display:grid;grid-template-columns:48px 1fr 58px minmax(100px,190px) 28px;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:7px 12px 7px 8px;cursor:pointer}
 .row.t-anime{background:var(--anime);border-color:var(--anime-line);border-left:5px solid var(--anime-line)}
 .row.t-manga{background:var(--manga);border-color:var(--manga-line);border-left:5px solid var(--manga-line)}
-.row .cov{width:48px;height:68px;border:0;padding:0;display:block}
-.row .nm{border:0;background:none;font-weight:600;width:100%;padding:4px 2px;font-size:16px}
-.pub{font-weight:600}.p-done{color:#3f8a55}.p-on{color:#c47a1a}.p-stop{color:#b24b4b}.p-soon{color:var(--muted)}
-.row .meta{font-size:12px;color:var(--muted);padding:0 2px}
-.row .wh{border:1px solid transparent;background:none;border-radius:8px;padding:6px 8px;width:100%}
-.row .wh:focus,.row .nm:focus{outline:2px solid var(--accent);border-radius:6px}
-.row .wh::placeholder{color:var(--muted)}
+.row .cov{width:44px;height:62px;border:0;padding:0;display:block;border-radius:6px;background:var(--line);object-fit:cover}
+.row .nm{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .info{min-width:0}
+.pub{font-weight:700}.p-done{color:#3f8a55}.p-on{color:#c47a1a}.p-stop{color:#b24b4b}.p-soon{color:var(--muted)}
+.row .meta{font-size:13px;color:var(--muted)}
+.row .sym{font-size:20px;color:var(--muted);padding-right:6px}
 .chip{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:2px dashed var(--line);background:none;font-weight:800;font-size:20px;color:var(--muted)}
+.chip.sm{width:36px;height:36px;font-size:17px}
 .chip.S,.chip.A,.chip.B,.chip.C{border-style:solid}
+.detail{position:fixed;inset:0;z-index:15;background:var(--bg);overflow:auto;padding-top:env(safe-area-inset-top)}
+.dhead{display:flex;align-items:center;padding:12px 16px;max-width:640px;margin:0 auto}
+.dhead .linkbtn{font-size:17px;text-decoration:none;color:var(--fg)}
+.dbody{max-width:640px;margin:0 auto;padding:0 16px 60px;display:grid;gap:14px;justify-items:center}
+.dcov{border:0;background:var(--line);border-radius:14px;padding:0;width:170px;aspect-ratio:2/3;overflow:hidden;color:var(--muted)}
+.dcov img{width:100%;height:100%;object-fit:cover;display:block}
+.dname{width:100%;text-align:center;font-size:22px;font-weight:700;border:1px solid transparent;background:none;border-radius:10px;padding:6px}
+.dname:focus{outline:2px solid var(--accent)}
+.dmeta{color:var(--muted)}
+.dseg{width:100%}.dseg button{flex:1}
+.dscore{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+.dwhere{width:100%}
+#dinfo{width:100%;display:grid;gap:8px}
+.dline{text-align:center}.dim{color:var(--muted);font-size:14px}
+.dsyn{margin:4px 0;color:var(--fg);font-size:14px;line-height:1.5}
+.dh{font-weight:700;margin-top:6px}
+.dpart{font-size:14px}.dpart small{color:var(--muted)}
+.dsmall{color:var(--muted);font-size:12px}
 .rm{border:0;background:none;color:var(--muted);font-size:20px}
 .rm:hover{color:var(--danger)}
 .empty{color:var(--muted);text-align:center;padding:40px 10px}
-@media (max-width:560px){
- .row{grid-template-columns:48px 1fr 50px 24px;grid-template-areas:"c n s r" "c w s r"}
- .row .cov{grid-area:c}.row .info{grid-area:n}.row .wh{grid-area:w}.row .chip{grid-area:s}.row .rm{grid-area:r}
-}
 .modal{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .modal .box{background:var(--surface);width:100%;max-width:640px;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px}
 .covgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:10px}
@@ -129,13 +143,14 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
   </div>
   <div class="list" id="list"></div>
 </main>
+<div class="detail" id="detail" hidden></div>
 <div class="modal" id="modal" hidden><div class="box"><div style="display:flex;align-items:center;gap:8px"><b id="mTitle" style="flex:1">Choose a cover</b><button type="button" class="btn" id="mClose">Close</button></div><div class="covgrid" id="mGrid"></div></div></div>
 <div class="toast" id="toast" hidden></div>
 <p class="foot">Version <span id="ver2"></span> · <a href="https://github.com/lucaferioli95/anime-shelf/blob/main/CHANGELOG.md">Changelog</a> · <span id="hostNote"></span> · Covers from AniList and MyAnimeList</p>
 <script src="install.js"></script>
 <script src="supabase.js"></script>
 <script>
-var APP_VERSION = '2.3.0';
+var APP_VERSION = '2.4.0';
 var $ = function(id){ return document.getElementById(id); };
 $('ver').textContent = 'v' + APP_VERSION; $('ver2').textContent = APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -147,7 +162,7 @@ $('whereList').innerHTML = PLACES.map(function(p){ return '<option value="' + es
 /* ---------- state ---------- */
 var CACHE_KEY = 'anime-shelf-cache-v2', OLD_KEY = 'anime-shelf-v1', MIGRATED = 'anime-shelf-migrated';
 var S = {me: '', people: {}, items: []};
-var ui = {type: 'anime', status: 'rated', score: '', tab: 'rated', filterType: 'all', filterScore: 'all', by: 'all', q: '', sort: 'score', pick: null};
+var ui = {type: 'anime', status: 'rated', score: '', tab: 'rated', filterType: 'all', filterScore: 'all', by: 'all', q: '', sort: 'score', pick: null, detail: null};
 try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c && c.items){ S.items = c.items; S.people = c.people || {}; S.me = c.me || ''; } } catch(e){}
 function cacheSave(){ try { localStorage.setItem(CACHE_KEY, JSON.stringify({items: S.items, people: S.people, me: S.me})); } catch(e){} }
 function nameOf(email){ return S.people[email] || (email || '?').split('@')[0]; }
@@ -164,11 +179,41 @@ function pubMap(x){
   return '';
 }
 var PUB = {done: '✓ Completed', on: '● Ongoing', stop: '■ Stopped', soon: '◌ Upcoming'};
+var SYM = {done: '✓', on: '●', stop: '■', soon: '◌'};
+var ALM = 'query($id:Int){Media(id:$id){id type status format episodes chapters volumes genres averageScore description(asHtml:false) title{english romaji} seasonYear startDate{year} relations{edges{relationType node{id type format status title{english romaji} seasonYear startDate{year}}}}}}';
+async function alMedia(id){
+  var res = await fetch('https://graphql.anilist.co', {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify({query: ALM, variables: {id: id}})});
+  if (!res.ok) throw new Error('anilist ' + res.status);
+  var j = await res.json(); if (j.errors || !j.data) throw new Error('anilist query'); return j.data.Media;
+}
+var chainC = {};
+function alStatus(x){ return {FINISHED:'done', RELEASING:'on', NOT_YET_RELEASED:'soon', CANCELLED:'stop', HIATUS:'stop'}[x] || ''; }
+function overallPub(list){
+  var st = list.map(function(e){ return e.pub; }).filter(Boolean); if (!st.length) return '';
+  if (st.every(function(x){ return x === 'soon'; })) return 'soon';
+  if (st.indexOf('on') >= 0 || (st.indexOf('soon') >= 0)) return 'on';
+  if (st[st.length - 1] === 'stop' || st.indexOf('stop') >= 0) return 'stop';
+  return 'done';
+}
+/* the whole franchise: follow SEQUEL links from the matched entry, so one finished season does not hide a running one */
+async function alChain(id){
+  if (chainC[id]) return chainC[id];
+  var root = await alMedia(id), list = [], seen = {}, cur = root, hops = 0;
+  function add(m){ list.push({id: m.id, title: (m.title && (m.title.english || m.title.romaji)) || '', year: m.seasonYear || (m.startDate && m.startDate.year) || '', format: (m.format || '').replace(/_/g, ' '), pub: alStatus(m.status)}); seen[m.id] = 1; }
+  add(root);
+  while (cur && hops++ < 8){
+    var nx = ((cur.relations && cur.relations.edges) || []).filter(function(e){ return e.relationType === 'SEQUEL' && e.node && e.node.type === root.type && !/^(SPECIAL|MUSIC|NOVEL)$/.test(e.node.format || '') && !seen[e.node.id]; })[0];
+    if (!nx) break;
+    add(nx.node);
+    try { cur = await alMedia(nx.node.id); } catch(e){ break; }
+  }
+  return (chainC[id] = {root: root, list: list, pub: overallPub(list)});
+}
 async function searchAniList(q, type){
   var res = await fetch('https://graphql.anilist.co', {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify({query: ALQ, variables: {s: q, t: type === 'manga' ? 'MANGA' : 'ANIME'}})});
   if (!res.ok) throw new Error('anilist ' + res.status);
   var j = await res.json(); if (j.errors) throw new Error('anilist query');
-  return j.data.Page.media.map(function(m){ return {title: m.title.english || m.title.romaji, alt: m.title.romaji, cover: (m.coverImage.large || m.coverImage.medium), year: m.seasonYear || (m.startDate && m.startDate.year) || '', format: (m.format || '').replace(/_/g,' '), pub: pubMap(m.status)}; }).filter(function(m){ return m.cover; });
+  return j.data.Page.media.map(function(m){ return {id: m.id, title: m.title.english || m.title.romaji, alt: m.title.romaji, cover: (m.coverImage.large || m.coverImage.medium), year: m.seasonYear || (m.startDate && m.startDate.year) || '', format: (m.format || '').replace(/_/g,' '), pub: pubMap(m.status)}; }).filter(function(m){ return m.cover; });
 }
 async function searchJikan(q, type){
   var res = await fetch('https://api.jikan.moe/v4/' + (type === 'manga' ? 'manga' : 'anime') + '?limit=8&q=' + encodeURIComponent(q));
@@ -214,26 +259,35 @@ $('addBtn').onclick = addItem;
 $('nameIn').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addItem(); } });
 async function addItem(){
   var name = $('nameIn').value.trim(); if (!name){ $('nameIn').focus(); return; }
-  var it = {id: newId(), name: name, type: ui.type, cover: ui.pick ? ui.pick.cover : '', year: ui.pick ? String(ui.pick.year || '') : '', pub: ui.pick ? (ui.pick.pub || '') : '', where: $('whereIn').value.trim(), status: ui.status, added_by: S.me, created: new Date().toISOString(), scores: {}};
+  var it = {id: newId(), name: name, type: ui.type, cover: ui.pick ? ui.pick.cover : '', year: ui.pick ? String(ui.pick.year || '') : '', pub: '', al_id: ui.pick ? (ui.pick.id || 0) : 0, where: $('whereIn').value.trim(), status: ui.status, added_by: S.me, created: new Date().toISOString(), scores: {}};
   if (ui.status === 'rated' && ui.score) it.scores[S.me] = ui.score;
   S.items.unshift(it); cacheSave();
   $('nameIn').value = ''; $('whereIn').value = ''; ui.pick = null; ui.score = ''; paintScores(); $('pickCov').hidden = true; $('sugg').hidden = true;
   if (it.status !== ui.tab){ setTab(it.status); } else render();
-  var r = await sb.from('shelf_items').insert({id: it.id, name: it.name, type: it.type, cover: it.cover, year: it.year, pub_status: it.pub, where_to: it.where, status: it.status});
+  var r = await sb.from('shelf_items').insert({id: it.id, name: it.name, type: it.type, cover: it.cover, year: it.year, pub_status: '', al_id: it.al_id, where_to: it.where, status: it.status});
   if (r.error){ toast('Could not save: ' + r.error.message, 5000); S.items = S.items.filter(function(x){ return x !== it; }); cacheSave(); render(); return; }
   if (it.scores[S.me]) await sb.from('shelf_scores').upsert({item_id: it.id, user_email: S.me, score: it.scores[S.me]});
-  if (!it.cover) autoCover(it); else if (!it.pub) autoPub(it);
+  if (!it.cover) autoCover(it); else autoPub(it);
 }
 var pubTried = {};
 async function autoPub(it){
   if (pubTried[it.id]) return; pubTried[it.id] = 1;
   try {
-    var res = await searchCovers(it.name, it.type); var m = res.length && res[0];
-    if (m && m.pub && m.pub !== it.pub){ it.pub = m.pub; cacheSave(); render(); await sb.from('shelf_items').update({pub_status: it.pub, updated_at: new Date().toISOString()}).eq('id', it.id); }
+    var pub = '', al = it.al_id || 0;
+    if (!al){
+      var res = await searchCovers(it.name, it.type), m = res[0];
+      if (m && m.id) al = m.id; else if (m) pub = m.pub || '';
+    }
+    if (al){ var c = await alChain(al); pub = c.pub; }
+    if ((pub && pub !== it.pub) || al !== (it.al_id || 0)){
+      it.pub = pub || it.pub; it.al_id = al; cacheSave(); render(); if (ui.detail === it.id) renderDetail();
+      await sb.from('shelf_items').update({pub_status: it.pub, al_id: al, updated_at: new Date().toISOString()}).eq('id', it.id);
+    }
   } catch(e){}
 }
 async function autoCover(it){
-  try { var res = await searchCovers(it.name, it.type); if (res.length){ it.cover = res[0].cover; it.year = it.year || String(res[0].year || ''); if (res[0].pub) it.pub = res[0].pub; pubTried[it.id] = 1; cacheSave(); render(); await sb.from('shelf_items').update({cover: it.cover, year: it.year, pub_status: it.pub || '', updated_at: new Date().toISOString()}).eq('id', it.id); } } catch(e){}
+  try { var res = await searchCovers(it.name, it.type); if (res.length){ it.cover = res[0].cover; it.year = it.year || String(res[0].year || ''); if (!it.al_id && res[0].id) it.al_id = res[0].id; cacheSave(); render(); await sb.from('shelf_items').update({cover: it.cover, year: it.year, al_id: it.al_id || 0, updated_at: new Date().toISOString()}).eq('id', it.id); } } catch(e){}
+  autoPub(it);
 }
 
 /* ---------- list ---------- */
@@ -258,36 +312,80 @@ function render(){
   by.innerHTML = '<option value="all">Added by: anyone</option>' + Object.keys(S.people).map(function(e){ return '<option value="' + esc(e) + '">' + esc(S.people[e]) + '</option>'; }).join(''); by.value = cur;
   $('list').innerHTML = l.length ? l.map(function(r){
     var mine = myScore(r);
-    var others = Object.keys(r.scores).filter(function(e){ return e !== S.me; }).map(function(e){ return '<span class="oth" title="' + esc(nameOf(e)) + '\'s score">' + esc(nameOf(e)) + ' <b class="' + esc(r.scores[e]) + '">' + esc(r.scores[e]) + '</b></span>'; }).join('');
-    var right = r.status === 'towatch' ? '<button type="button" class="watched" data-a="start">▶ Start</button>' : r.status === 'watching' ? '<button type="button" class="watched" data-a="watched">Done ✓</button>' : '<div class="scoreblock"><button type="button" class="chip ' + esc(mine) + '" data-a="score" title="Tap to set your score">' + (mine || '?') + '</button>' + others + '</div>';
-    return '<div class="row t-' + esc(r.type) + '" data-id="' + esc(r.id) + '"><button type="button" class="cov" data-a="cover" title="Change cover">' + (r.cover ? '<img class="cov" src="' + esc(r.cover) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<span class="cov" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;text-align:center">no cover</span>') + '</button>' +
-      '<div class="info"><input class="nm" data-f="name" value="' + esc(r.name) + '"><div class="meta">' + (r.type === 'manga' ? 'Manga' : 'Anime') + (r.year ? ' · ' + esc(r.year) : '') + (r.pub ? ' · <span class="pub p-' + esc(r.pub) + '">' + PUB[r.pub] + '</span>' : '') + ' · added by ' + esc(nameOf(r.added_by)) + '</div></div>' + right +
-      '<input class="wh" data-f="where" list="whereList" placeholder="Where to watch" value="' + esc(r.where || '') + '">' +
-      (r.added_by === S.me ? '<button type="button" class="rm" data-a="del" title="Delete">×</button>' : '<span></span>') + '</div>';
+    var right = r.status === 'rated' ? '<span class="chip sm ' + esc(mine) + '">' + (mine || '?') + '</span>' : '<span class="sym">' + (r.status === 'watching' ? '▶' : '+') + '</span>';
+    return '<div class="row t-' + esc(r.type) + '" data-id="' + esc(r.id) + '"><span class="covw">' + (r.cover ? '<img class="cov" src="' + esc(r.cover) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<span class="cov"></span>') + '</span>' +
+      '<div class="info"><div class="nm">' + esc(r.name) + '</div><div class="meta">' + (r.type === 'manga' ? '📖' : '📺') + (r.year ? ' ' + esc(r.year) : '') + (r.pub ? ' <span class="pub p-' + esc(r.pub) + '" title="' + esc(PUB[r.pub]) + '">' + SYM[r.pub] + '</span>' : '') + '</div></div>' + right + '</div>';
   }).join('') : '<div class="empty">' + (S.items.length ? 'Nothing here with these filters.' : 'Nothing yet. Type a name above to add the first one.') + '</div>';
 }
 function itemOf(el){ var d = el.closest('.row'); return d && S.items.find(function(r){ return r.id === d.dataset.id; }); }
-$('list').addEventListener('click', async function(e){
-  var b = e.target.closest('[data-a]'); if (!b) return; var r = itemOf(b); if (!r) return;
-  if (b.dataset.a === 'score'){
-    var seq = ['S','A','B','C',''], nx = seq[(seq.indexOf(myScore(r)) + 1) % seq.length];
-    if (nx) r.scores[S.me] = nx; else delete r.scores[S.me]; cacheSave(); render();
-    var q = nx ? await sb.from('shelf_scores').upsert({item_id: r.id, user_email: S.me, score: nx, updated_at: new Date().toISOString()}) : await sb.from('shelf_scores').delete().eq('item_id', r.id).eq('user_email', S.me);
-    if (q.error){ toast('Could not save the score: ' + q.error.message, 5000); refresh(); }
-  } else if (b.dataset.a === 'start'){
-    r.status = 'watching'; cacheSave(); setTab('watching'); toast('Moved to Now.');
-    var q4 = await sb.from('shelf_items').update({status: 'watching', updated_at: new Date().toISOString()}).eq('id', r.id); if (q4.error){ toast('Could not save: ' + q4.error.message, 5000); refresh(); }
-  } else if (b.dataset.a === 'watched'){
-    r.status = 'rated'; cacheSave(); setTab('rated'); toast('Moved to the shelf. Tap the ? to give your score.');
-    var q2 = await sb.from('shelf_items').update({status: 'rated', updated_at: new Date().toISOString()}).eq('id', r.id); if (q2.error){ toast('Could not save: ' + q2.error.message, 5000); refresh(); }
-  } else if (b.dataset.a === 'del'){
+$('list').addEventListener('click', function(e){ var r = itemOf(e.target); if (r) openDetail(r.id); });
+
+/* ---------- full-screen detail ---------- */
+var infoC = {};
+function cur(){ return S.items.find(function(r){ return r.id === ui.detail; }); }
+function openDetail(id){
+  ui.detail = id; $('detail').hidden = false; document.body.style.overflow = 'hidden';
+  try { history.pushState({d: 1}, ''); } catch(e){}
+  renderDetail(); $('detail').scrollTop = 0; loadInfo(cur());
+}
+function closeDetail(fromPop){
+  if ($('detail').hidden) return; ui.detail = null; $('detail').hidden = true; document.body.style.overflow = '';
+  if (!fromPop){ try { if (history.state && history.state.d) history.back(); } catch(e){} }
+  render();
+}
+window.addEventListener('popstate', function(){ closeDetail(true); });
+function renderDetail(){
+  var r = cur(); if (!r){ closeDetail(); return; }
+  var mine = myScore(r);
+  var others = Object.keys(r.scores).filter(function(e){ return e !== S.me; }).map(function(e){ return '<span class="oth">' + esc(nameOf(e)) + ' <b class="' + esc(r.scores[e]) + '">' + esc(r.scores[e]) + '</b></span>'; }).join('');
+  var keep = $('detail').querySelector('#dinfo'), infoHtml = keep ? keep.innerHTML : '';
+  $('detail').innerHTML = '<div class="dhead"><button type="button" class="linkbtn" data-d="back">‹ Back</button><span class="sp"></span>' + (r.added_by === S.me ? '<button type="button" class="rm" data-d="del" title="Delete">🗑</button>' : '') + '</div>' +
+    '<div class="dbody"><button type="button" class="dcov" data-d="cover" title="Change cover">' + (r.cover ? '<img src="' + esc(r.cover) + '" alt="">' : '<span>no cover</span>') + '</button>' +
+    '<input class="dname" data-f="name" value="' + esc(r.name) + '">' +
+    '<div class="dmeta">' + (r.type === 'manga' ? '📖 Manga' : '📺 Anime') + (r.year ? ' · ' + esc(r.year) : '') + (r.pub ? ' · <span class="pub p-' + esc(r.pub) + '">' + PUB[r.pub] + '</span>' : '') + '</div>' +
+    '<div class="seg seg2 dseg"><button type="button" data-d="st" data-st="rated" class="' + (r.status === 'rated' ? 'on' : '') + '">✓ Done</button><button type="button" data-d="st" data-st="watching" class="' + (r.status === 'watching' ? 'on' : '') + '">▶ Now</button><button type="button" data-d="st" data-st="towatch" class="' + (r.status === 'towatch' ? 'on' : '') + '">+ Later</button></div>' +
+    '<div class="dscore"><div class="scores">' + ['S','A','B','C'].map(function(x){ return '<button type="button" class="sc ' + (mine === x ? 'on' : '') + '" data-d="sc" data-s="' + x + '">' + x + '</button>'; }).join('') + '</div>' + others + '</div>' +
+    '<input class="inp dwhere" data-f="where" list="whereList" placeholder="Where to watch / read" value="' + esc(r.where || '') + '">' +
+    '<div id="dinfo">' + infoHtml + '</div>' +
+    '<div class="dsmall">Added by ' + esc(nameOf(r.added_by)) + (r.created ? ' · ' + esc(r.created.slice(0, 10)) : '') + '</div></div>';
+}
+function stripHtml(t){ return String(t || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }
+async function loadInfo(r){
+  if (!r) return; var box = function(){ return $('detail').querySelector('#dinfo'); };
+  try {
+    if (!r.al_id){ if (box()) box().innerHTML = '<div class="dsmall">Loading…</div>'; var res = await searchCovers(r.name, r.type); if (res[0] && res[0].id){ r.al_id = res[0].id; cacheSave(); sb.from('shelf_items').update({al_id: r.al_id}).eq('id', r.id); } }
+    if (!r.al_id){ if (box() && ui.detail === r.id) box().innerHTML = ''; return; }
+    if (box() && !box().innerHTML) box().innerHTML = '<div class="dsmall">Loading…</div>';
+    var c = await alChain(r.al_id); if (ui.detail !== r.id) return;
+    var m = c.root, bits = [];
+    if (m.episodes) bits.push(m.episodes + ' episodes'); if (m.chapters) bits.push(m.chapters + ' chapters'); if (m.volumes) bits.push(m.volumes + ' volumes');
+    if (m.averageScore) bits.push('★ ' + (m.averageScore / 10).toFixed(1));
+    var syn = stripHtml(m.description); if (syn.length > 520) syn = syn.slice(0, 520).replace(/\s\S*$/, '') + '…';
+    var html = (bits.length ? '<div class="dline">' + esc(bits.join(' · ')) + '</div>' : '') + ((m.genres || []).length ? '<div class="dline dim">' + esc(m.genres.join(' · ')) + '</div>' : '') + (syn ? '<p class="dsyn">' + esc(syn) + '</p>' : '');
+    if (c.list.length > 1) html += '<div class="dh">Seasons / parts</div>' + c.list.map(function(e){ return '<div class="dpart"><span class="pub p-' + esc(e.pub) + '">' + (SYM[e.pub] || '·') + '</span> ' + esc(e.title) + (e.year ? ' <small>' + esc(e.year) + '</small>' : '') + '</div>'; }).join('');
+    if (box()) box().innerHTML = html;
+    if (c.pub && c.pub !== r.pub){ r.pub = c.pub; cacheSave(); renderDetail(); sb.from('shelf_items').update({pub_status: r.pub, updated_at: new Date().toISOString()}).eq('id', r.id); }
+  } catch(e){ if (box()) box().innerHTML = ''; }
+}
+$('detail').addEventListener('click', async function(e){
+  var b = e.target.closest('[data-d]'); if (!b) return; var r = cur(); if (!r) return; var a = b.dataset.d, now = new Date().toISOString();
+  if (a === 'back') closeDetail();
+  else if (a === 'cover') openCovers(r);
+  else if (a === 'st'){
+    r.status = b.dataset.st; cacheSave(); renderDetail(); loadInfo(r);
+    var q = await sb.from('shelf_items').update({status: r.status, updated_at: now}).eq('id', r.id); if (q.error){ toast('Could not save: ' + q.error.message, 5000); refresh(); }
+  } else if (a === 'sc'){
+    var v = b.dataset.s, nx = myScore(r) === v ? '' : v; if (nx) r.scores[S.me] = nx; else delete r.scores[S.me]; cacheSave(); renderDetail(); loadInfo(r);
+    var q2 = nx ? await sb.from('shelf_scores').upsert({item_id: r.id, user_email: S.me, score: nx, updated_at: now}) : await sb.from('shelf_scores').delete().eq('item_id', r.id).eq('user_email', S.me);
+    if (q2.error){ toast('Could not save the score: ' + q2.error.message, 5000); refresh(); }
+  } else if (a === 'del'){
     if (!confirm('Delete "' + r.name + '" for everyone?')) return;
-    S.items = S.items.filter(function(x){ return x !== r; }); cacheSave(); render();
+    S.items = S.items.filter(function(x){ return x !== r; }); cacheSave(); closeDetail();
     var q3 = await sb.from('shelf_items').delete().eq('id', r.id); if (q3.error){ toast('Could not delete: ' + q3.error.message, 5000); refresh(); }
-  } else if (b.dataset.a === 'cover') openCovers(r);
+  }
 });
-$('list').addEventListener('change', async function(e){
-  var f = e.target.dataset.f, r = itemOf(e.target); if (!f || !r) return; var v = e.target.value.trim();
+$('detail').addEventListener('change', async function(e){
+  var f = e.target.dataset.f, r = cur(); if (!f || !r) return; var v = e.target.value.trim();
   if (f === 'name' && !v){ e.target.value = r.name; return; }
   r[f] = v; cacheSave();
   var patch = {updated_at: new Date().toISOString()}; patch[f === 'where' ? 'where_to' : f] = v;
@@ -315,7 +413,7 @@ async function openCovers(r){
     $('mGrid')._res = res; $('mGrid')._row = r;
   } catch(e){ $('mGrid').innerHTML = '<div class="empty" style="grid-column:1/-1">Could not reach the cover search right now.</div>'; }
 }
-$('mGrid').addEventListener('click', async function(e){ var b = e.target.closest('button'); if (!b) return; var m = $('mGrid')._res[+b.dataset.i], r = $('mGrid')._row; r.cover = m.cover; r.year = String(m.year || r.year || ''); cacheSave(); $('modal').hidden = true; render(); await sb.from('shelf_items').update({cover: r.cover, year: r.year, updated_at: new Date().toISOString()}).eq('id', r.id); });
+$('mGrid').addEventListener('click', async function(e){ var b = e.target.closest('button'); if (!b) return; var m = $('mGrid')._res[+b.dataset.i], r = $('mGrid')._row; r.cover = m.cover; r.year = String(m.year || r.year || ''); if (m.id){ r.al_id = m.id; pubTried[r.id] = 0; } cacheSave(); $('modal').hidden = true; render(); if (ui.detail) renderDetail(); if (m.id){ autoPub(r); loadInfo(r); } await sb.from('shelf_items').update({cover: r.cover, year: r.year, al_id: r.al_id || 0, updated_at: new Date().toISOString()}).eq('id', r.id); });
 $('mClose').onclick = function(){ $('modal').hidden = true; };
 $('modal').addEventListener('click', function(e){ if (e.target === $('modal')) $('modal').hidden = true; });
 
@@ -335,12 +433,12 @@ async function refresh(){
     var res = await Promise.all([sb.from('shelf_items').select('*').order('created_at', {ascending: false}), sb.from('shelf_scores').select('*'), sb.rpc('shelf_people')]);
     res.forEach(function(r){ if (r.error) throw r.error; });
     var scores = {}; res[1].data.forEach(function(x){ (scores[x.item_id] = scores[x.item_id] || {})[x.user_email] = x.score; });
-    S.items = res[0].data.map(function(x){ return {id: x.id, name: x.name, type: x.type, cover: x.cover || '', year: x.year || '', pub: x.pub_status || '', where: x.where_to || '', status: x.status, added_by: x.added_by, created: x.created_at, scores: scores[x.id] || {}}; });
+    S.items = res[0].data.map(function(x){ return {id: x.id, name: x.name, type: x.type, cover: x.cover || '', year: x.year || '', pub: x.pub_status || '', al_id: x.al_id || 0, where: x.where_to || '', status: x.status, added_by: x.added_by, created: x.created_at, scores: scores[x.id] || {}}; });
     S.people = {}; res[2].data.forEach(function(p){ S.people[p.email] = p.name; });
     cacheSave(); paintUser();
-    var ae = document.activeElement; if (!(ae && ae.closest && ae.closest('#list'))) render();
+    render(); var ae = document.activeElement; if (ui.detail && !(ae && ae.closest && ae.closest('#detail'))) renderDetail();
     S.items.filter(function(r){ return !r.cover; }).slice(0, 3).forEach(autoCover);
-    S.items.filter(function(r){ return r.cover && (!r.pub || r.pub === 'on' || r.pub === 'soon') && !pubTried[r.id]; }).slice(0, 4).forEach(autoPub);
+    S.items.filter(function(r){ return r.cover && (!r.al_id || !r.pub || r.pub === 'on' || r.pub === 'soon') && !pubTried[r.id]; }).slice(0, 4).forEach(autoPub);
   } catch(e){ /* offline: keep showing the cached list */ }
   busy = false;
 }
