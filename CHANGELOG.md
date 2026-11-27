@@ -2,6 +2,11 @@
 
 All notable changes to Anime Shelf, newest first. The version number is also shown in the app header.
 
+## 2.8.0 - 2026-11-27
+- New "Recheck statuses" button in the footer: looks up every title again on AniList (both Manga and Anime), shows the progress, and at the end lists what changed (e.g. Ongoing → Completed), anything not found, and anything that failed. You can stop it at any time.
+- Each title now remembers when its status was last checked (shown on its page), and each space shows "Statuses last updated …" under the list, plus how many have never been checked.
+- Automatic checks: titles marked Ongoing or Upcoming are re-checked in the background at most every 12 hours, a few at a time. Completed and Stopped titles are only re-checked with the button.
+
 ## 2.7.1 - 2026-11-27
 - Fixed: the title suggestions were hidden inside the new add pop-up. They now show as a list under the name box again.
 

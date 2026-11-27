@@ -120,6 +120,13 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 .footact{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:0}
 .tab.on{border-color:var(--accent)}
 .pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#rc{display:none}
+#rc.open{display:grid;position:fixed;z-index:30;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 16px);max-width:560px;margin:0 auto;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#rc progress{width:100%;height:10px;accent-color:var(--accent)}
+.rclist{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}
+.rclist .dim{color:var(--muted);font-size:13px}
+.lastchk{text-align:center;color:var(--muted);font-size:12px;margin:14px 0 0}
+.ro #recheckBtn{display:none}
 #add{display:none}
 #add.open .sugg{position:static;margin:0;left:auto;right:auto;box-shadow:none;max-height:42vh;overflow:auto;border-radius:10px}
 #add.open{display:grid;position:fixed;z-index:30;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 16px);max-width:560px;margin:0 auto;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.35)}
@@ -140,6 +147,7 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 <main id="app" hidden>
     <button type="button" class="fab" id="fab" aria-label="Add a title" title="Add a title">+</button>
   <div class="addback" id="addBack" hidden></div>
+  <div class="add" id="rc"><div class="addhead"><b>Recheck statuses</b></div><div id="rcBody"></div></div>
   <div class="add" id="add">
     <div class="addhead"><b id="addTitle">Add a title</b><button type="button" class="linkbtn" id="addClose" aria-label="Close">✕</button></div>
     <div class="addrow">
@@ -165,16 +173,17 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
     <select class="inp" id="sort"><option value="score">Sort: my score</option><option value="name">Sort: name</option><option value="new">Sort: newest</option></select>
   </div>
   <div class="list" id="list"></div>
+  <p class="lastchk" id="lastChk"></p>
 </main>
 <div class="detail" id="detail" hidden></div>
 <div class="modal" id="modal" hidden><div class="box"><div style="display:flex;align-items:center;gap:8px"><b id="mTitle" style="flex:1">Choose a cover</b><button type="button" class="btn" id="mClose">Close</button></div><div class="covgrid" id="mGrid"></div></div></div>
 <div class="toast" id="toast" hidden></div>
-<p class="foot footact"><span class="syncui" id="syncUi"></span><button type="button" class="linkbtn" id="installBtn">Install app</button></p>
+<p class="foot footact"><span class="syncui" id="syncUi"></span><button type="button" class="linkbtn" id="recheckBtn">Recheck statuses</button><button type="button" class="linkbtn" id="installBtn">Install app</button></p>
 <p class="foot">Version <span id="ver2"></span> · <a href="https://github.com/lucaferioli95/anime-shelf/blob/main/CHANGELOG.md">Changelog</a> · <span id="hostNote"></span> · Covers from AniList and MyAnimeList</p>
 <script src="install.js"></script>
 <script src="supabase.js"></script>
 <script>
-var APP_VERSION = '2.7.1';
+var APP_VERSION = '2.8.0';
 var $ = function(id){ return document.getElementById(id); };
 $('ver').textContent = 'v' + APP_VERSION; $('ver2').textContent = APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -292,7 +301,8 @@ function closeAdd(fromPop){
   $('add').classList.remove('open'); $('addBack').hidden = true; $('fab').hidden = false; $('sugg').hidden = true; document.body.style.overflow = '';
   if (!fromPop){ try { if (history.state && history.state.a) history.back(); } catch(e){} }
 }
-$('fab').onclick = openAdd; $('addClose').onclick = function(){ closeAdd(); }; $('addBack').onclick = function(){ closeAdd(); };
+$('fab').onclick = openAdd; $('addClose').onclick = function(){ closeAdd(); }; $('addBack').onclick = function(){ if (rc.open && !rc.running) closeRecheck(); else if (!rc.open) closeAdd(); };
+$('recheckBtn').onclick = recheckAll;
 window.addEventListener('popstate', function(){ closeAdd(true); });
 $('nameIn').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addItem(); } });
 async function addItem(){
@@ -309,20 +319,65 @@ async function addItem(){
   if (!it.cover) autoCover(it); else autoPub(it);
 }
 var pubTried = {};
+/* look the title up again and save status + time of the check; returns what happened */
+async function checkItem(it){
+  var pub = '', al = it.al_id || 0;
+  if (!al){
+    var res = await searchCovers(it.name, it.type), m = res[0];
+    if (m && m.id) al = m.id; else if (m) pub = m.pub || '';
+  }
+  if (al){ var c = await alChain(al); pub = c.pub; }
+  if (!pub && !al) return {found: false};
+  var from = it.pub; it.pub = pub || it.pub; it.al_id = al; it.checked = new Date().toISOString();
+  cacheSave();
+  await sb.from('shelf_items').update({pub_status: it.pub, al_id: al, pub_checked_at: it.checked, updated_at: it.checked}).eq('id', it.id);
+  return {found: true, from: from, to: it.pub};
+}
 async function autoPub(it){
   if (S.ro || pubTried[it.id]) return; pubTried[it.id] = 1;
-  try {
-    var pub = '', al = it.al_id || 0;
-    if (!al){
-      var res = await searchCovers(it.name, it.type), m = res[0];
-      if (m && m.id) al = m.id; else if (m) pub = m.pub || '';
-    }
-    if (al){ var c = await alChain(al); pub = c.pub; }
-    if ((pub && pub !== it.pub) || al !== (it.al_id || 0)){
-      it.pub = pub || it.pub; it.al_id = al; cacheSave(); render(); if (ui.detail === it.id) renderDetail();
-      await sb.from('shelf_items').update({pub_status: it.pub, al_id: al, updated_at: new Date().toISOString()}).eq('id', it.id);
-    }
-  } catch(e){}
+  try { await checkItem(it); render(); if (ui.detail === it.id) renderDetail(); } catch(e){}
+}
+function fmtWhen(iso){
+  if (!iso) return '';
+  var d = new Date(iso); if (isNaN(d)) return '';
+  return d.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+}
+var rc = {open: false, stop: false};
+function rcSet(html){ $('rcBody').innerHTML = html; }
+function closeRecheck(){ if (rc.running) { rc.stop = true; } $('rc').classList.remove('open'); $('addBack').hidden = true; rc.open = false; }
+async function recheckAll(){
+  if (S.ro || rc.running) return;
+  var list = S.items.slice(); if (!list.length){ toast('Nothing to check yet'); return; }
+  rc.running = true; rc.stop = false; chainC = {};
+  $('rc').classList.add('open'); $('addBack').hidden = false; rc.open = true;
+  var changes = [], missing = [], failed = 0, done = 0;
+  for (var i = 0; i < list.length && !rc.stop; i++){
+    var it = list[i];
+    rcSet('<progress max="' + list.length + '" value="' + i + '"></progress><div class="dsmall">' + (i + 1) + ' of ' + list.length + ' · ' + esc(it.name) + '</div><button type="button" class="linkbtn" id="rcStop">Stop</button>');
+    $('rcStop').onclick = function(){ rc.stop = true; };
+    try {
+      var r;
+      try { r = await checkItem(it); } catch(e){ await new Promise(function(ok){ setTimeout(ok, 5000); }); r = await checkItem(it); }
+      done++;
+      if (!r.found) missing.push(it.name);
+      else if (r.from !== r.to) changes.push({name: it.name, type: it.type, from: r.from, to: r.to});
+    } catch(e){ failed++; }
+    await new Promise(function(ok){ setTimeout(ok, 350); });
+  }
+  rc.running = false; render(); if (ui.detail) renderDetail();
+  var lab = function(x){ return x ? PUB[x] : 'not set'; };
+  var html = '<div class="rcsum"><b>' + (rc.stop ? 'Stopped. ' : 'Done. ') + done + ' checked' + (changes.length ? ', ' + changes.length + ' changed' : ', no changes') + '</b></div>';
+  if (changes.length) html += '<ul class="rclist">' + changes.map(function(c){ return '<li><b>' + esc(c.name) + '</b><br><span class="dim">' + esc(lab(c.from)) + ' → ' + esc(lab(c.to)) + '</span></li>'; }).join('') + '</ul>';
+  if (missing.length) html += '<div class="dsmall">Not found online: ' + esc(missing.join(', ')) + '</div>';
+  if (failed) html += '<div class="dsmall">' + failed + ' could not be checked (network). Run it again.</div>';
+  html += '<button type="button" class="btn primary" id="rcOk">Close</button>';
+  rcSet(html); $('rcOk').onclick = closeRecheck;
+}
+function lastCheckNote(){
+  var l = S.items.filter(function(r){ return r.type === ui.env && r.checked; }).map(function(r){ return r.checked; }).sort();
+  var n = S.items.filter(function(r){ return r.type === ui.env && !r.checked; }).length;
+  var el = $('lastChk'); if (!el) return;
+  el.textContent = l.length ? 'Statuses last updated ' + fmtWhen(l[l.length - 1]) + (n ? ' · ' + n + ' not checked yet' : '') : (S.items.some(function(r){ return r.type === ui.env; }) ? 'Statuses not checked yet' : '');
 }
 async function autoCover(it){
   if (S.ro) return;
@@ -348,6 +403,7 @@ function shown(){
 }
 function render(){
   var l = shown();
+  lastCheckNote();
   $('nRated').textContent = S.items.filter(function(r){ return r.status === 'rated' && r.type === ui.env; }).length;
   $('nNow').textContent = S.items.filter(function(r){ return r.status === 'watching' && r.type === ui.env; }).length;
   $('nTo').textContent = S.items.filter(function(r){ return r.status === 'towatch' && r.type === ui.env; }).length;
@@ -390,7 +446,7 @@ function renderDetail(){
     '<div class="dscore"><div class="scores">' + ['S','A','B','C'].map(function(x){ return '<button type="button" class="sc ' + (mine === x ? 'on' : '') + '" data-d="sc" data-s="' + x + '">' + x + '</button>'; }).join('') + '</div>' + others + '</div>' +
     '<input class="inp dwhere" data-f="where" list="whereList" placeholder="Where to watch / read" value="' + esc(r.where || '') + '">' +
     '<div id="dinfo">' + infoHtml + '</div>' +
-    '<div class="dsmall">Added by ' + esc(nameOf(r.added_by)) + (r.created ? ' · ' + esc(r.created.slice(0, 10)) : '') + '</div></div>';
+    '<div class="dsmall">Added by ' + esc(nameOf(r.added_by)) + (r.created ? ' · ' + esc(r.created.slice(0, 10)) : '') + (r.checked ? ' · status checked ' + esc(fmtWhen(r.checked)) : '') + '</div></div>';
   if (S.ro) roDetail(r);
 }
 function roDetail(r){
@@ -515,7 +571,7 @@ async function refresh(){
   try {
     if (S.ro){
       var pr = await sb.rpc('shelf_public'); if (pr.error) throw pr.error;
-      S.items = (pr.data.items || []).map(function(x){ return {id: x.id, name: x.name, type: x.type, cover: x.cover || '', year: x.year || '', pub: x.pub_status || '', al_id: x.al_id || 0, where: x.where_to || '', status: x.status, added_by: x.added_by, created: x.created_at, scores: x.scores || {}}; });
+      S.items = (pr.data.items || []).map(function(x){ return {id: x.id, name: x.name, type: x.type, cover: x.cover || '', year: x.year || '', pub: x.pub_status || '', al_id: x.al_id || 0, where: x.where_to || '', status: x.status, added_by: x.added_by, created: x.created_at, checked: x.pub_checked_at || '', scores: x.scores || {}}; });
       S.people = {}; (pr.data.people || []).forEach(function(n){ S.people[n] = n; });
       paintUser(); render(); if (ui.detail) renderDetail();
       busy = false; return;
@@ -523,13 +579,13 @@ async function refresh(){
     var res = await Promise.all([sb.from('shelf_items').select('*').order('created_at', {ascending: false}), sb.from('shelf_scores').select('*'), sb.rpc('shelf_people')]);
     res.forEach(function(r){ if (r.error) throw r.error; });
     var scores = {}; res[1].data.forEach(function(x){ (scores[x.item_id] = scores[x.item_id] || {})[x.user_email] = x.score; });
-    S.items = res[0].data.map(function(x){ return {id: x.id, name: x.name, type: x.type, cover: x.cover || '', year: x.year || '', pub: x.pub_status || '', al_id: x.al_id || 0, where: x.where_to || '', status: x.status, added_by: x.added_by, created: x.created_at, scores: scores[x.id] || {}}; });
+    S.items = res[0].data.map(function(x){ return {id: x.id, name: x.name, type: x.type, cover: x.cover || '', year: x.year || '', pub: x.pub_status || '', al_id: x.al_id || 0, where: x.where_to || '', status: x.status, added_by: x.added_by, created: x.created_at, checked: x.pub_checked_at || '', scores: scores[x.id] || {}}; });
     S.people = {}; res[2].data.forEach(function(p){ S.people[p.email] = p.name; });
     cacheSave(); paintUser();
     render(); var ae = document.activeElement; if (ui.detail && !(ae && ae.closest && ae.closest('#detail'))) renderDetail();
     S.items.filter(function(r){ return !r.cover; }).slice(0, 3).forEach(autoCover);
     S.items.filter(function(r){ return r.type === 'manga' && !r.where; }).forEach(function(r){ r.where = 'Kindle'; sb.from('shelf_items').update({where_to: 'Kindle'}).eq('id', r.id).then(function(){}); });
-    S.items.filter(function(r){ return r.cover && (!r.al_id || !r.pub || r.pub === 'on' || r.pub === 'soon') && !pubTried[r.id]; }).slice(0, 4).forEach(autoPub);
+    S.items.filter(function(r){ return r.cover && !pubTried[r.id] && (!r.al_id || !r.pub || ((r.pub === 'on' || r.pub === 'soon') && (!r.checked || Date.now() - new Date(r.checked).getTime() > 43200000))); }).slice(0, 4).forEach(autoPub);
   } catch(e){ /* offline: keep showing the cached list */ }
   busy = false;
 }
