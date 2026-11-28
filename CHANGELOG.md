@@ -2,6 +2,12 @@
 
 All notable changes to Anime Shelf, newest first. The version number is also shown in the app header.
 
+## 2.9.0 - 2026-11-28
+- New ✦ Suggest tab in both Manga and Anime, each with its own suggestions. It looks at your best-scored titles (S, A, B) in that space, finds what other readers or viewers of those titles recommend on AniList, and ranks them by how many of your favourites point to them. Each suggestion says why ("Because you liked …").
+- Filter by status (Any, Ongoing, Completed) and by one or more genres; your most-liked genres are listed first. If a filter leaves few results, well-rated titles of that genre are added.
+- Titles already on your shelf are never suggested. Tap + to add one to Later, or ✕ to hide it for good. "Refresh suggestions" at the bottom reloads them.
+- Not shown in view-only mode.
+
 ## 2.8.0 - 2026-11-27
 - New "Recheck statuses" button in the footer: looks up every title again on AniList (both Manga and Anime), shows the progress, and at the end lists what changed (e.g. Ongoing → Completed), anything not found, and anything that failed. You can stop it at any time.
 - Each title now remembers when its status was last checked (shown on its page), and each space shows "Statuses last updated …" under the list, plus how many have never been checked.
