@@ -207,7 +207,7 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 <script src="install.js"></script>
 <script src="supabase.js"></script>
 <script>
-var APP_VERSION = '2.10.0';
+var APP_VERSION = '2.10.1';
 var $ = function(id){ return document.getElementById(id); };
 $('ver').textContent = 'v' + APP_VERSION; $('ver2').textContent = APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -506,7 +506,7 @@ function paintSugAdd(){
   $('dp').innerHTML = '<div class="addhead"><b>Add to your shelf</b><button type="button" class="linkbtn" data-p="x" aria-label="Close">✕</button></div>' +
     '<div class="dline" style="text-align:left"><b>' + esc(c.title) + '</b></div>' +
     '<div class="seg seg2"><button type="button" data-p="st" data-v="rated" class="' + (dp.st === 'rated' ? 'on' : '') + '">✓ Done</button><button type="button" data-p="st" data-v="watching" class="' + (dp.st === 'watching' ? 'on' : '') + '">▶ Now</button><button type="button" data-p="st" data-v="towatch" class="' + (dp.st === 'towatch' ? 'on' : '') + '">+ Later</button></div>' +
-    (dp.st === 'rated' ? '<div class="scores">' + ['S','A','B','C'].map(function(x){ return '<button type="button" class="sc ' + (dp.sc === x ? 'on' : '') + '" data-p="sc" data-v="' + x + '">' + x + '</button>'; }).join('') + '</div>' : '') +
+    (dp.st === 'rated' ? '<div class="scores">' + ['S','A','B','C'].map(function(x){ return '<button type="button" class="sc ' + (dp.sc === x ? 'on' : '') + '" data-p="sc" data-s="' + x + '" data-v="' + x + '">' + x + '</button>'; }).join('') + '</div>' : '') +
     '<button type="button" class="btn primary" data-p="go">Add</button>';
 }
 $('dp').addEventListener('click', function(e){

@@ -2,6 +2,9 @@
 
 All notable changes to Anime Shelf, newest first. The version number is also shown in the app header.
 
+## 2.10.1 - 2026-11-28
+- Fixed: in the Suggest + pop-up the score buttons now light up when tapped (they were being saved but looked unselected). The app icon is now the comic-panels design on warm orange.
+
 ## 2.10.0 - 2026-11-28
 - Filter bar: the search box now spans the full width on top, and below it Score, Added by and Sort are three dropdowns on one row.
 - Suggestions: tapping + now asks where to put it (Done with a score, Now or Later). Tapping a suggestion's title or cover opens a quick-look card with the synopsis, episodes or chapters, genres, rating, status, seasons and an Add button.
