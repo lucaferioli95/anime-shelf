@@ -2,6 +2,10 @@
 
 All notable changes to Anime Shelf, newest first. The version number is also shown in the app header.
 
+## 2.10.0 - 2026-11-28
+- Filter bar: the search box now spans the full width on top, and below it Score, Added by and Sort are three dropdowns on one row.
+- Suggestions: tapping + now asks where to put it (Done with a score, Now or Later). Tapping a suggestion's title or cover opens a quick-look card with the synopsis, episodes or chapters, genres, rating, status, seasons and an Add button.
+
 ## 2.9.0 - 2026-11-28
 - New ✦ Suggest tab in both Manga and Anime, each with its own suggestions. It looks at your best-scored titles (S, A, B) in that space, finds what other readers or viewers of those titles recommend on AniList, and ranks them by how many of your favourites point to them. Each suggestion says why ("Because you liked …").
 - Filter by status (Any, Ongoing, Completed) and by one or more genres; your most-liked genres are listed first. If a filter leaves few results, well-rated titles of that genre are added.

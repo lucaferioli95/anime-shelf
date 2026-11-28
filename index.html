@@ -44,7 +44,10 @@ main{max-width:980px;margin:0 auto;padding:6px 16px 80px}
 .sg:hover{background:#8882}
 .sg img,.cov{width:40px;height:56px;object-fit:cover;border-radius:6px;background:var(--line);flex:none}
 .sg small{color:var(--muted)}
-.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 8px}
+.filters{display:grid;gap:8px;margin:14px 0 8px}
+.filters #q{width:100%}
+.frow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.frow select{width:100%;font-size:14px;padding:9px 6px}
 .pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:14px}
 .pill.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .list{display:grid;gap:8px}
@@ -120,9 +123,15 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 .footact{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:0}
 .tab.on{border-color:var(--accent)}
 .pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
-#rc{display:none}
-#rc.open{display:grid;position:fixed;z-index:30;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 16px);max-width:560px;margin:0 auto;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#rc,#dp,#dq{display:none}
+#rc.open,#dp.open,#dq.open{display:grid;position:fixed;z-index:30;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 16px);max-width:560px;margin:0 auto;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.35)}
 #rc progress{width:100%;height:10px;accent-color:var(--accent)}
+.dqhead{display:grid;grid-template-columns:90px 1fr;gap:12px}
+.dqhead .cov{width:90px;height:130px;object-fit:cover;border-radius:8px;background:var(--line)}
+.dqhead .nm{font-weight:700;font-size:18px}
+#dp.open{z-index:32}
+#dq.open{z-index:31}
+.dqbtns{display:flex;gap:10px;align-items:center}
 .rclist{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}
 .rclist .dim{color:var(--muted);font-size:13px}
 .lastchk{text-align:center;color:var(--muted);font-size:12px;margin:14px 0 0}
@@ -132,7 +141,7 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 .dpills{display:flex;flex-wrap:wrap;gap:6px}
 .dcard{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;padding:8px 10px;margin-top:8px}
 .dcard .cov{width:56px;height:80px;object-fit:cover;border-radius:6px;background:var(--line)}
-.dcinfo{min-width:0}.dcinfo .nm{font-weight:600}
+.dcinfo{min-width:0;cursor:pointer}.dcard .cov{cursor:pointer}.dcinfo .nm{font-weight:600}
 .dcinfo .meta{font-size:13px;color:var(--muted)}
 .why{font-size:12px;color:var(--accent);margin-top:2px}
 .dact{display:grid;gap:4px;justify-items:center}
@@ -157,6 +166,8 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 <main id="app" hidden>
     <button type="button" class="fab" id="fab" aria-label="Add a title" title="Add a title">+</button>
   <div class="addback" id="addBack" hidden></div>
+  <div class="add" id="dq"></div>
+  <div class="add" id="dp"></div>
   <div class="add" id="rc"><div class="addhead"><b>Recheck statuses</b></div><div id="rcBody"></div></div>
   <div class="add" id="add">
     <div class="addhead"><b id="addTitle">Add a title</b><button type="button" class="linkbtn" id="addClose" aria-label="Close">✕</button></div>
@@ -177,10 +188,12 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
   </div>
   <div class="tabs" id="tabs"><button type="button" class="tab on" data-tab="rated" title="Finished">✓ Done<span id="nRated"></span></button><button type="button" class="tab" data-tab="watching" title="Watching or reading now">▶ Now<span id="nNow"></span></button><button type="button" class="tab" data-tab="towatch" title="To watch or read later">+ Later<span id="nTo"></span></button><button type="button" class="tab" data-tab="discover" title="Suggestions based on your library">✦ Suggest</button></div>
   <div class="filters">
-        <button type="button" class="pill on" data-sc="all">Any score</button><button type="button" class="pill" data-sc="S">S</button><button type="button" class="pill" data-sc="A">A</button><button type="button" class="pill" data-sc="B">B</button><button type="button" class="pill" data-sc="C">C</button>
-    <input type="search" class="inp" id="q" placeholder="Search…" style="max-width:150px;margin-left:auto">
-    <select class="inp" id="by"><option value="all">Added by: anyone</option></select>
-    <select class="inp" id="sort"><option value="score">Sort: my score</option><option value="name">Sort: name</option><option value="new">Sort: newest</option></select>
+    <input type="search" class="inp" id="q" placeholder="Search…">
+    <div class="frow">
+      <select class="inp" id="sc" aria-label="Score"><option value="all">Any score</option><option value="S">S</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select>
+      <select class="inp" id="by" aria-label="Added by"><option value="all">By: anyone</option></select>
+      <select class="inp" id="sort" aria-label="Sort"><option value="score">Score order</option><option value="name">A–Z</option><option value="new">Newest</option></select>
+    </div>
   </div>
   <div class="list" id="list"></div>
   <p class="lastchk" id="lastChk"></p>
@@ -194,7 +207,7 @@ body.env-anime{--bg:#eef1fb;--surface:#ffffff;--fg:#161a33;--muted:#626a8c;--lin
 <script src="install.js"></script>
 <script src="supabase.js"></script>
 <script>
-var APP_VERSION = '2.9.0';
+var APP_VERSION = '2.10.0';
 var $ = function(id){ return document.getElementById(id); };
 $('ver').textContent = 'v' + APP_VERSION; $('ver2').textContent = APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -312,7 +325,7 @@ function closeAdd(fromPop){
   $('add').classList.remove('open'); $('addBack').hidden = true; $('fab').hidden = false; $('sugg').hidden = true; document.body.style.overflow = '';
   if (!fromPop){ try { if (history.state && history.state.a) history.back(); } catch(e){} }
 }
-$('fab').onclick = openAdd; $('addClose').onclick = function(){ closeAdd(); }; $('addBack').onclick = function(){ if (rc.open && !rc.running) closeRecheck(); else if (!rc.open) closeAdd(); };
+$('fab').onclick = openAdd; $('addClose').onclick = function(){ closeAdd(); }; $('addBack').onclick = function(){ if ($('dp').classList.contains('open')) closePop('dp'); else if ($('dq').classList.contains('open')) closePop('dq'); else if (rc.open && !rc.running) closeRecheck(); else if (!rc.open) closeAdd(); };
 $('recheckBtn').onclick = recheckAll;
 window.addEventListener('popstate', function(){ closeAdd(true); });
 $('nameIn').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addItem(); } });
@@ -483,21 +496,71 @@ function renderDisc(){
   h += '<p class="lastchk"><button type="button" class="linkbtn" data-dd="refresh">Refresh suggestions</button></p>';
   el.innerHTML = h;
 }
-async function dscAdd(c){
-  var it = {id: newId(), name: c.title, type: ui.env, cover: c.cover, year: String(c.year || ''), pub: c.pub || '', al_id: c.id, where: ui.env === 'manga' ? 'Kindle' : '', status: 'towatch', added_by: S.me, created: new Date().toISOString(), checked: '', scores: {}};
+var dp = {c: null, st: 'towatch', sc: ''};
+function closePop(id){ $(id).classList.remove('open'); if (!$('dq').classList.contains('open') && !$('dp').classList.contains('open')) $('addBack').hidden = true; }
+function openSugAdd(c){
+  dp = {c: c, st: 'towatch', sc: ''}; $('addBack').hidden = false; $('dp').classList.add('open'); paintSugAdd();
+}
+function paintSugAdd(){
+  var c = dp.c;
+  $('dp').innerHTML = '<div class="addhead"><b>Add to your shelf</b><button type="button" class="linkbtn" data-p="x" aria-label="Close">✕</button></div>' +
+    '<div class="dline" style="text-align:left"><b>' + esc(c.title) + '</b></div>' +
+    '<div class="seg seg2"><button type="button" data-p="st" data-v="rated" class="' + (dp.st === 'rated' ? 'on' : '') + '">✓ Done</button><button type="button" data-p="st" data-v="watching" class="' + (dp.st === 'watching' ? 'on' : '') + '">▶ Now</button><button type="button" data-p="st" data-v="towatch" class="' + (dp.st === 'towatch' ? 'on' : '') + '">+ Later</button></div>' +
+    (dp.st === 'rated' ? '<div class="scores">' + ['S','A','B','C'].map(function(x){ return '<button type="button" class="sc ' + (dp.sc === x ? 'on' : '') + '" data-p="sc" data-v="' + x + '">' + x + '</button>'; }).join('') + '</div>' : '') +
+    '<button type="button" class="btn primary" data-p="go">Add</button>';
+}
+$('dp').addEventListener('click', function(e){
+  var b = e.target.closest('[data-p]'); if (!b) return; var a = b.dataset.p;
+  if (a === 'x') closePop('dp');
+  else if (a === 'st'){ dp.st = b.dataset.v; if (dp.st !== 'rated') dp.sc = ''; paintSugAdd(); }
+  else if (a === 'sc'){ dp.sc = dp.sc === b.dataset.v ? '' : b.dataset.v; paintSugAdd(); }
+  else if (a === 'go'){ var c = dp.c, st = dp.st, sc = dp.sc; closePop('dp'); closePop('dq'); dscAdd(c, st, sc); }
+});
+async function dscAdd(c, status, score){
+  var it = {id: newId(), name: c.title, type: ui.env, cover: c.cover, year: String(c.year || ''), pub: c.pub || '', al_id: c.id, where: ui.env === 'manga' ? 'Kindle' : '', status: status, added_by: S.me, created: new Date().toISOString(), checked: '', scores: {}};
+  if (status === 'rated' && score) it.scores[S.me] = score;
   S.items.unshift(it); cacheSave();
-  var r = await sb.from('shelf_items').insert({id: it.id, name: it.name, type: it.type, cover: it.cover, year: it.year, pub_status: it.pub, al_id: it.al_id, where_to: it.where, status: 'towatch'});
+  var r = await sb.from('shelf_items').insert({id: it.id, name: it.name, type: it.type, cover: it.cover, year: it.year, pub_status: it.pub, al_id: it.al_id, where_to: it.where, status: status});
   if (r.error){ toast('Could not save: ' + r.error.message, 5000); S.items = S.items.filter(function(x){ return x !== it; }); cacheSave(); }
-  else { toast('Added to Later'); autoPub(it); }
+  else {
+    if (it.scores[S.me]) await sb.from('shelf_scores').upsert({item_id: it.id, user_email: S.me, score: score});
+    toast('Added to ' + {rated: 'Done', watching: 'Now', towatch: 'Later'}[status]); autoPub(it);
+  }
   render(); renderDisc();
 }
+/* quick look at a suggestion */
+function openQuick(c){
+  $('addBack').hidden = false; $('dq').classList.add('open'); $('dq').scrollTop = 0;
+  $('dq').innerHTML = '<div class="addhead"><b>Quick look</b><button type="button" class="linkbtn" data-q="x" aria-label="Close">✕</button></div>' +
+    '<div class="dqhead"><img class="cov" src="' + esc(c.cover) + '" alt=""><div><div class="nm">' + esc(c.title) + '</div><div class="meta dim">' + esc([c.year, c.format].filter(Boolean).join(' · ')) + '</div>' +
+    '<div class="meta">' + (c.pub ? '<span class="pub p-' + esc(c.pub) + '">' + PUB[c.pub] + '</span>' : '') + (c.avg ? ' · ★ ' + (c.avg / 10).toFixed(1) : '') + '</div><div class="meta dim">' + esc(c.genres.join(' · ')) + '</div>' + (c.why ? '<div class="why">' + esc(c.why) + '</div>' : '') + '</div></div>' +
+    '<div id="dqinfo" class="dsmall">Loading…</div><div class="dqbtns"><button type="button" class="btn primary" data-q="add">+ Add</button></div>';
+  $('dq')._c = c;
+  alChain(c.id).then(function(ch){
+    if ($('dq')._c !== c || !$('dq').classList.contains('open')) return;
+    var m = ch.root, bits = [];
+    if (m.episodes) bits.push(m.episodes + ' episodes'); if (m.chapters) bits.push(m.chapters + ' chapters'); if (m.volumes) bits.push(m.volumes + ' volumes');
+    var syn = stripHtml(m.description); if (syn.length > 600) syn = syn.slice(0, 600).replace(/\s\S*$/, '') + '…';
+    var h = (bits.length ? '<div class="dline" style="text-align:left">' + esc(bits.join(' · ')) + '</div>' : '') + (syn ? '<p class="dsyn">' + esc(syn) + '</p>' : '');
+    if (ch.list.length > 1) h += '<div class="dh">Seasons / parts</div>' + ch.list.map(function(e){ return '<div class="dpart"><span class="pub p-' + esc(e.pub) + '">' + (SYM[e.pub] || '·') + '</span> ' + esc(e.title) + (e.year ? ' <small>' + esc(e.year) + '</small>' : '') + '</div>'; }).join('');
+    $('dqinfo').className = ''; $('dqinfo').innerHTML = h || '<div class="dsmall">No more details available.</div>';
+    if (ch.pub && ch.pub !== c.pub){ c.pub = ch.pub; }
+  }).catch(function(){ if ($('dq')._c === c) $('dqinfo').textContent = 'Could not load more details.'; });
+}
+$('dq').addEventListener('click', function(e){
+  var b = e.target.closest('[data-q]'); if (!b) return;
+  if (b.dataset.q === 'x') closePop('dq'); else if (b.dataset.q === 'add') openSugAdd($('dq')._c);
+});
 $('disc').addEventListener('click', function(e){
-  var b = e.target.closest('button'); if (!b) return; var D = disc[ui.env], F = dscFilt[ui.env];
+  var D = disc[ui.env], F = dscFilt[ui.env];
+  var hit = e.target.closest('.dcinfo, .dcard > .cov');
+  if (hit && !e.target.closest('button')){ var cd = hit.closest('.dcard'), cc = cd && D.pool[cd.dataset.id]; if (cc) openQuick(cc); return; }
+  var b = e.target.closest('button'); if (!b) return;
   if (b.dataset.ds){ F.st = b.dataset.ds; dscShow = 15; renderDisc(); }
   else if (b.dataset.dg){ var i = F.g.indexOf(b.dataset.dg); if (i >= 0) F.g.splice(i, 1); else F.g.push(b.dataset.dg); dscShow = 15; renderDisc(); }
   else if (b.dataset.dd){
     var card = b.closest('.dcard'), c = card && D.pool[card.dataset.id], a = b.dataset.dd;
-    if (a === 'add' && c) dscAdd(c);
+    if (a === 'add' && c) openSugAdd(c);
     else if (a === 'no' && c){ dscDismiss(c.id); renderDisc(); }
     else if (a === 'more'){ dscShow += 15; renderDisc(); }
     else if (a === 'refresh' || a === 'retry'){ D.ready = false; D.more = {}; D.pool = {}; dscLoad(true); renderDisc(); }
@@ -526,7 +589,7 @@ function render(){
   $('nNow').textContent = S.items.filter(function(r){ return r.status === 'watching' && r.type === ui.env; }).length;
   $('nTo').textContent = S.items.filter(function(r){ return r.status === 'towatch' && r.type === ui.env; }).length;
   var by = $('by'), cur = ui.by;
-  by.innerHTML = '<option value="all">Added by: anyone</option>' + Object.keys(S.people).map(function(e){ return '<option value="' + esc(e) + '">' + esc(S.people[e]) + '</option>'; }).join(''); by.value = cur;
+  by.innerHTML = '<option value="all">By: anyone</option>' + Object.keys(S.people).map(function(e){ return '<option value="' + esc(e) + '">' + esc(S.people[e]) + '</option>'; }).join(''); by.value = cur;
   $('list').innerHTML = l.length ? l.map(function(r){
     var mine = myScore(r);
     var right = r.status === 'rated' ? '<span class="chip sm ' + esc(mine) + '">' + (mine || '?') + '</span>' : '<span class="sym">' + (r.status === 'watching' ? '▶' : '+') + '</span>';
@@ -636,7 +699,7 @@ function setEnv(e){
   $('h1t').textContent = ENV[e].title; $('nameIn').placeholder = ENV[e].ph; $('whereIn').placeholder = ENV[e].where;
   $('nameIn').value = ''; $('q').value = ''; $('pickCov').hidden = true; $('sugg').hidden = true;
   $('envBtn').innerHTML = ICON[e]; $('envBtn').setAttribute('aria-label', 'Switch to ' + (e === 'manga' ? 'Anime' : 'Manga'));
-  Array.prototype.forEach.call(document.querySelectorAll('.filters .pill'), function(x){ x.classList.toggle('on', x.dataset.sc === 'all'); });
+  $('sc').value = 'all'; $('by').value = 'all';
   if (!$('detail').hidden) closeDetail();
   closeAdd();
   if (ui.tab === 'discover') setTab('discover'); else render();
@@ -651,12 +714,7 @@ function setTab(t){
   if (dsc) renderDisc(); else render();
 }
 $('tabs').addEventListener('click', function(e){ var b = e.target.closest('.tab'); if (b) setTab(b.dataset.tab); });
-document.querySelector('.filters').addEventListener('click', function(e){
-  var p = e.target.closest('.pill'); if (!p) return;
-  if (p.dataset.ty){ ui.filterType = p.dataset.ty; } if (p.dataset.sc){ ui.filterScore = p.dataset.sc; }
-  Array.prototype.forEach.call(document.querySelectorAll('.pill'), function(x){ x.classList.toggle('on', (x.dataset.ty && x.dataset.ty === ui.filterType) || (x.dataset.sc && x.dataset.sc === ui.filterScore)); });
-  render();
-});
+$('sc').onchange = function(){ ui.filterScore = this.value; render(); };
 $('q').oninput = function(){ ui.q = this.value; render(); };
 $('sort').onchange = function(){ ui.sort = this.value; render(); };
 $('by').onchange = function(){ ui.by = this.value; render(); };
